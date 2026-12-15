@@ -302,7 +302,8 @@ route(/^\/login$/, () => ({
   noNav: true, noTabs: true, cls: 'white', title: 'Sign in',
   note: ['Sign in', 'Staff sign in with the user ID and password the company gives them (N Mishra keeps these under Me → Users). After the first time, Face ID or fingerprint opens the app. When someone leaves, the owner signs his phone out from his own phone.'],
   body: `<div class="login"><img class="mlogo" src="assets/logo-stack.png" alt="MANGLA Industries"><p>Staff app</p>
-  <div class="sec-h" style="width:100%;margin-top:30px">Sign in</div>
+  <div class="langsw notr" style="width:100%;margin:22px 0 0"><div class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</div><div class="${LANG === 'hi' ? 'on' : ''}" data-act="lang" data-l="hi">हिंदी</div></div>
+  <div class="sec-h" style="width:100%;margin-top:18px">Sign in</div>
   ${group([`<div class="row"><span class="lbl">User ID</span><input value="90506 66063" inputmode="tel"></div>`, `<div class="row"><span class="lbl">Password</span><input type="password" value="mg@4471"></div>`])}
   <div class="sec-f" style="width:100%">ID and password are given by Mangla Industries. Forgot? Ask Mishra ji.</div>
   <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div></div>`,
@@ -533,7 +534,7 @@ route(/^\/p\/cost\/s\/([\w-]+)$/, id => {
 route(/^\/s$/, () => ({
   title: 'Sales', back: ['Home', '/'], tab: 'home',
   note: ['Sales', 'Parties by type, orders and season bookings, the photo catalogue to show dealers, visits with GPS and photo, beat plan, daily sales report and dispatch challans.'],
-  body: `<div class="grid">${VT.map(t => appI('/s/parties/' + t.id, t.icon, t.cls, t.name + 's')).join('')}${appI('/s/orders', 'bag', 'c-pink', 'Orders', ORDERS.filter(o => o.status === 'Pending').length)}${appI('/s/booking', 'cal', 'c-blue', 'Season Booking')}${appI('/s/cat', 'image', 'c-teal', 'Catalogue')}${appI('/s/track', 'gps', 'c-green', 'Salesman Map')}${appI('/s/beat', 'pin', 'c-yellow', 'Beat Plan')}${appI('/s/dpr', 'chart', 'c-gray', 'Daily Report')}${appI('/s/challan', 'truck', 'c-orange', 'Dispatch Challan')}</div>
+  body: `<div class="grid">${VT.map(t => appI('/s/parties/' + t.id, t.icon, t.cls, t.name + 's')).join('')}${appI('/s/leads', 'spark', 'c-teal', 'Leads', LEADS.filter(leadDue).length)}${appI('/s/orders', 'bag', 'c-pink', 'Orders', ORDERS.filter(o => o.status === 'Pending').length)}${appI('/s/booking', 'cal', 'c-blue', 'Season Booking')}${appI('/s/cat', 'image', 'c-teal', 'Catalogue')}${appI('/s/track', 'gps', 'c-green', 'Salesman Map')}${appI('/s/beat', 'pin', 'c-yellow', 'Beat Plan')}${appI('/s/dpr', 'chart', 'c-gray', 'Daily Report')}${appI('/s/challan', 'truck', 'c-orange', 'Dispatch Challan')}</div>
   ${group(ORDERS.filter(o => o.status === 'Pending' || o.status === 'Booked').slice(0, 4).map(orderRow), 'Latest orders')}`,
 }));
 const orderRow = o => row({ icon: o.book ? 'cal' : 'bag', cls: o.book ? 'c-blue' : 'c-pink', t: V(o.v).name, s: `${o.id} · ${o.date} · ${num(orderPcs(o.items))} pcs${o.book ? ' · for ' + o.book : ''}`, v: pill({ Pending: 'o', Booked: 'b', Packed: 'p', Dispatched: 'g', Delivered: 'g' }[o.status], o.status), go: '/s/orders/' + o.id });
@@ -690,6 +691,72 @@ route(/^\/s\/challan\/new$/, () => {
   };
 });
 
+
+/* ---------- leads (LMS) ---------- */
+const LS = k => LSTAGES.find(x => x[0] === k) || LSTAGES[0];
+const leadDue = l => l.next && ['15 Dec', '16 Dec'].includes(l.next) && !['won', 'lost'].includes(l.stage);
+const leadLate = l => l.next === '15 Dec' && !['won', 'lost'].includes(l.stage);
+const leadRow = l => row({ icon: 'spark', cls: l.stage === 'won' ? 'c-green' : l.stage === 'lost' ? 'c-gray' : leadLate(l) ? 'c-red' : 'c-teal', t: l.name, s: `${l.city} · ${l.src} · ${ST(l.sm).name}${l.next && !['won', 'lost'].includes(l.stage) ? ` · follow-up ${l.next === TODAY ? 'today' : l.next}` : ''}`, v: `${pill(l.stage === 'won' ? 'g' : l.stage === 'lost' ? 'r' : l.stage === 'nego' ? 'o' : 'b', LS(l.stage)[1])}<br><small>${inrS(l.val)}</small>`, go: '/s/lead/' + l.id });
+route(/^\/s\/leads$/, () => {
+  S.ldSt = S.ldSt || 'open';
+  const open = LEADS.filter(l => !['won', 'lost'].includes(l.stage)), due = open.filter(leadDue);
+  const l = LEADS.filter(x => S.ldSt === 'open' ? !['won', 'lost'].includes(x.stage) : x.stage === S.ldSt);
+  const funnel = LSTAGES.slice(0, 5).map(([k, n]) => { const c = LEADS.filter(x => x.stage === k).length; return `<div data-act="set" data-k="ldSt" data-v="${k}" class="${S.ldSt === k ? 'on' : ''}"><b>${c}</b><span>${n}</span></div>`; }).join('');
+  return {
+    title: 'Leads', back: ['Sales', '/s'], tab: 'home', right: nb('plus', 'data-go="/s/lead/new"'),
+    note: ['Leads (LMS)', 'Every new enquiry — IndiaMART, Facebook / Instagram ads, WhatsApp, calls, references, trade fairs — is a lead with a salesman and a follow-up date. It moves New → Contacted → Catalogue sent → Sample sent → Rate talk → Won / Lost. Follow-ups due today are on top (red = missed). "Won" turns the lead into a party and opens an order.'],
+    body: `<div class="funnel">${funnel}</div>
+    <div class="kv three"><div><b>${open.length}</b><span>Open leads</span></div><div><b>${inrS(open.reduce((a, x) => a + x.val, 0))}</b><span>Possible business</span></div><div><b style="color:var(--g)">${Math.round(LEADS.filter(x => x.stage === 'won').length / LEADS.filter(x => ['won', 'lost'].includes(x.stage)).length * 100)}%</b><span>Won</span></div></div>
+    ${due.length ? group(due.map(leadRow), 'Follow up today') : ''}
+    ${chips('ldSt', [['open', 'All open'], ...LSTAGES.map(([k, n]) => [k, n])])}
+    ${l.length ? group(l.map(leadRow)) : `<div class="empty">No leads</div>`}
+    <div class="btns"><button class="btn w" data-go="/s/leads/src">${ic('chart')}Where leads come from</button></div>`,
+  };
+});
+route(/^\/s\/leads\/src$/, () => ({
+  title: 'Lead sources', back: ['Leads', '/s/leads'], tab: 'home',
+  note: ['Lead sources', 'Which source brings leads and how many become parties — shows where to spend on ads.'],
+  body: group(LSRC.map(src => { const l = LEADS.filter(x => x.src === src), w = l.filter(x => x.stage === 'won').length; return row({ icon: 'spark', cls: 'c-teal', t: src, s: `${l.length} leads · ${w} won`, v: inrS(l.reduce((a, x) => a + x.val, 0)) }); })),
+}));
+route(/^\/s\/lead\/new$/, () => {
+  if (FRESH) { S.nlSrc = 'IndiaMART'; S.nlType = 'dist'; S.who = 'amit'; S.nlNext = 'Tomorrow'; }
+  return {
+    title: 'New lead', back: ['Cancel', '/s/leads'], noTabs: true, large: false,
+    note: ['New lead', 'Name, mobile, city, where the lead came from, what kind of buyer, what he needs, which salesman follows it up and when. The salesman gets a notification and a reminder on the follow-up day.'],
+    body: `<h1 class="large">New lead</h1>${group([`<div class="row"><span class="lbl">Firm name</span><input id="nl-n" placeholder="e.g. Patna Rainwear Agency"></div>`, `<div class="row"><span class="lbl">Contact</span><input placeholder="Person’s name"></div>`, `<div class="row"><span class="lbl">Mobile</span><input inputmode="tel" placeholder="+91"></div>`, `<div class="row"><span class="lbl">City</span><input id="nl-c" placeholder="City, state"></div>`])}
+    <div class="sec-h">Source</div>${chips('nlSrc', LSRC.map(x => [x, x]))}
+    <div class="sec-h">Buyer type</div>${chips('nlType', VT.map(t => [t.id, t.name]))}
+    ${group([`<div class="row col"><textarea id="nl-need" placeholder="What does he need? e.g. 2,000 gents suits for Bihar"></textarea></div>`])}
+    <div class="sec-h">Follow-up by</div><div class="people">${['amit', 'vivek', 'rahul', 'nm'].map(id => personBtn(ST(id), S.who)).join('')}</div>
+    <div class="sec-h">Next follow-up</div>${chips('nlNext', [['Today', 'Today'], ['Tomorrow', 'Tomorrow'], ['18 Dec', 'Fri 18 Dec'], ['21 Dec', 'Mon 21 Dec']])}
+    <div class="btns"><button class="btn p" data-act="saveLead">Save lead</button></div>`,
+  };
+});
+route(/^\/s\/lead\/([\w-]+)$/, id => {
+  const l = LEADS.find(x => x.id === id) || LEADS[0], si = LSTAGES.findIndex(x => x[0] === l.stage), shut = ['won', 'lost'].includes(l.stage);
+  return {
+    title: l.id, back: ['Leads', '/s/leads'], tab: 'home', large: false,
+    note: ['Lead', 'Contact, need, value and the full history. Tap a stage to move the lead; every step is logged with the date. Call or send the catalogue on WhatsApp in one tap, set the next follow-up, or close it as Won (becomes a party) or Lost (with the reason).'],
+    body: `<div class="hero" style="padding-top:12px"><span class="ico md ${l.stage === 'won' ? 'c-green' : l.stage === 'lost' ? 'c-gray' : 'c-teal'}">${ic('spark')}</span><div><h2>${l.name}</h2><p>${l.who2} · ${l.city}, ${l.state}</p></div></div>
+    <div class="kv three"><div><b>${inrS(l.val)}</b><span>Possible</span></div><div><b style="font-size:16px">${l.src}</b><span>Source</span></div><div><b style="font-size:16px;color:var(--${leadLate(l) ? 'r' : 'label'})">${shut ? '—' : l.next === TODAY ? 'Today' : l.next}</b><span>Follow-up</span></div></div>
+    <div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="waCat">${ic('msg')}<span>Catalogue</span></div><div data-act="leadNote" data-id="${l.id}">${ic('edit')}<span>Note</span></div><div data-act="leadNext" data-id="${l.id}">${ic('cal')}<span>Follow-up</span></div></div>
+    <div class="sec-h">Stage</div><div class="lstages">${LSTAGES.slice(0, 5).map(([k, n], i) => `<div class="${i < si && !shut || l.stage === 'won' ? 'done' : ''} ${k === l.stage ? 'now' : ''}" ${shut ? '' : `data-act="leadStage" data-id="${l.id}" data-s="${k}"`}><i></i><span>${n}</span></div>`).join('')}</div>
+    ${group([row({ t: 'Needs', s: l.need }), row({ t: 'Buyer type', v: VTt(l.type).name }), row({ t: 'Mobile', v: l.phone }), row({ t: 'Salesman', v: ST(l.sm).name }), ...(l.lost ? [row({ t: 'Lost because', v: l.lost })] : [])])}
+    ${shut ? (l.stage === 'won' ? `<div class="btns"><button class="btn s" data-go="/s/party/${l.party || 'v12'}">${ic('store')}Open party</button></div>` : '') : `<div class="btns"><button class="btn p" data-act="leadWon" data-id="${l.id}">${ic('check')}Won — make party & order</button><button class="btn w red" data-act="leadLost" data-id="${l.id}">Lost</button></div>`}
+    ${group(l.log.slice().reverse().map(([d, t]) => row({ lead: '<span class="mdot" style="background:var(--tint)"></span>', ind: 38, t, s: d })), 'History')}`,
+  };
+});
+Object.assign(ACT, {
+  lang: a => setLang(a.dataset.l),
+  saveLead: () => { const n = $('#nl-n').value.trim() || 'New lead', c = $('#nl-c').value.trim() || 'Delhi', next = S.nlNext === 'Today' ? TODAY : S.nlNext === 'Tomorrow' ? '17 Dec' : S.nlNext; const id = 'L-' + (119 + LEADS.length - 8); NAMES_RE = null; LEADS.unshift({ id, name: n, who2: '—', city: c, state: '', phone: '+91', src: S.nlSrc, type: S.nlType, need: $('#nl-need').value.trim() || '—', val: 100000, stage: 'new', sm: S.who || 'amit', next, log: [[TODAY, 'Lead added · ' + S.nlSrc]] }); navR('/s/lead/' + id); setTimeout(() => banner(`${ST(S.who || 'amit').name} will follow up`, `${n} · ${next === TODAY ? 'today' : next}`), 550); },
+  leadStage: a => { const l = LEADS.find(x => x.id === a.dataset.id); if (l.stage === a.dataset.s) return; l.stage = a.dataset.s; l.log.push([TODAY, 'Moved to ' + LS(l.stage)[1]]); refresh(); hud(LS(l.stage)[1]); },
+  leadNote: a => { const l = LEADS.find(x => x.id === a.dataset.id); sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Add note</b><span></span></div>${group([`<div class="row col"><textarea id="ln-t" placeholder="e.g. Called — will visit factory on Saturday"></textarea></div>`])}<div class="btns"><button class="btn p" data-act="leadNoteOk" data-id="${l.id}">Save</button></div>`); setTimeout(() => $('#ln-t') && $('#ln-t').focus(), 420); },
+  leadNoteOk: a => { const l = LEADS.find(x => x.id === a.dataset.id), t = $('#ln-t').value.trim(); closeOv(); if (t) { l.log.push([TODAY, t]); refresh(); hud('Note saved'); } },
+  leadNext: a => { const l = LEADS.find(x => x.id === a.dataset.id); pickDate(l.next, d => { l.next = d; l.log.push([TODAY, 'Follow-up set for ' + d]); refresh(); hud('Reminder set', 'bell'); }, 'Next follow-up'); },
+  leadWon: a => { const l = LEADS.find(x => x.id === a.dataset.id), vid = 'v' + (PARTIES.length + 1); l.stage = 'won'; l.party = vid; l.log.push([TODAY, 'Won — made a party']); PARTIES.push({ id: vid, name: l.name, type: l.type, area: l.city, state: l.state, bal: 0, avg: 0, last: TODAY, next: '23 Dec', season: 0, owner: l.who2, sm: l.sm, phone: l.phone }); navR('/s/order/' + vid); setTimeout(() => banner('Lead won 🎉', `${l.name} is now a ${VTt(l.type).name.toLowerCase()} party · take the first order`), 600); },
+  leadLost: a => { const l = LEADS.find(x => x.id === a.dataset.id); actionSheet('Why was it lost?', ['Rate too high', 'Bought from another company', 'No reply', 'Wrong lead'].map(r => [r, () => { l.stage = 'lost'; l.lost = r; l.log.push([TODAY, 'Lost — ' + r]); refresh(); hud('Marked lost', 'x'); }])); },
+});
+
 /* ---------- accounting ---------- */
 const billCalc = b => { const v = V(b.v), gross = orderTotal(b.items, v.type), disc = gross * (b.disc || 0) / 100, cd = (gross - disc) * (b.cd || 0) / 100, taxable = gross - disc - cd, gst = taxable * 0.05; return { gross, disc, cd, taxable, gst, total: Math.round(taxable + gst) }; };
 route(/^\/a$/, () => ({
@@ -830,8 +897,9 @@ route(/^\/alerts$/, () => ({
 route(/^\/me$/, () => ({
   title: 'Me', tab: 'me',
   note: ['Me & settings', 'Profile photo, users and their access, styles and price list, party-type rates, custom fields, firm details and sign out.'],
-  body: `<div class="mecard" data-act="photo">${meAv('lg')}<div><b>N Mishra</b><span>Owner · Mangla Industries</span></div></div>
+  body: `<div class="card mecard"><span class="avwrap" data-act="photo">${meAv('lg')}<i>${ic('camera')}</i></span><div style="flex:1;min-width:0"><b style="font-size:20px;display:block">N Mishra</b><div style="color:var(--l2);font-size:15px">Owner · Mangla Industries</div><div style="font-size:15px;margin-top:4px"><span class="blue" data-act="photo" style="cursor:pointer">${S.photo ? 'Change photo' : 'Upload photo'}</span></div></div></div>
   ${group([row({ icon: 'users', cls: 'c-blue', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'shirt', cls: 'c-indigo', t: 'Styles & price list', v: STYLES.length, go: '/me/styles' }), row({ icon: 'tag', cls: 'c-orange', t: 'Party-type rates', go: '/me/prices' }), row({ icon: 'sliders', cls: 'c-gray', t: 'Custom fields', go: '/me/fields' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', go: '/me/company' })])}
+  <div class="sec-h">Language</div><div class="langsw notr"><div class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</div><div class="${LANG === 'hi' ? 'on' : ''}" data-act="lang" data-l="hi">हिंदी</div></div>
   ${group([row({ icon: 'out', cls: 'c-red', t: 'Sign out', act: 'signout' })])}`,
 }));
 route(/^\/me\/users$/, () => ({
@@ -844,7 +912,7 @@ route(/^\/me\/users\/(\w+)$/, id => {
   return {
     title: u.name, back: ['Users', '/me/users'], tab: 'me', large: false,
     note: ['User', 'Login ID and password kept by the company, section access, and "Staff left" which signs the phone out and keeps all data.'],
-    body: `<div class="mecard"><span class="avatar lg" style="background:${u.c}">${u.ini}</span><div><b>${u.name}</b><span>${u.role}</span></div></div>
+    body: `<div class="card mecard"><span class="avatar lg" style="background:${u.c}">${u.ini}</span><div style="flex:1;min-width:0"><b style="font-size:20px;display:block">${u.name}</b><div style="color:var(--l2);font-size:15px">${u.role}</div></div></div>
     ${group([row({ t: 'User ID', v: u.login }), row({ t: 'Password', v: u.pw }), row({ t: 'Status', v: u.st })], 'Login')}
     ${group(ALL.map(m => `<div class="row"><div class="t">${m}</div><span class="sw ${u.access.includes(m) ? 'on' : ''}" data-act="tog" data-uid="${u.id}" data-m="${m}"></span></div>`), 'Access')}
     ${id !== ME && u.st !== 'Left' ? `<div class="btns"><button class="btn w red" data-act="staffLeft" data-id="${u.id}">${ic('out')}Staff left</button></div>` : ''}`,
@@ -945,7 +1013,7 @@ updateBadges();
 const INDEX = [
   ['Start', [['Sign in', '/login'], ['Home', '/'], ['Low stock', '/low']]],
   ['Production', [['Production', '/p'], ['Raw material', '/p/raw'], ['Raw material item', '/p/raw/zip'], ['Purchase orders', '/p/po'], ['PO approval', '/p/po/PO-0144'], ['New PO', '/p/po/new?item=dty'], ['Production plan', '/p/plan'], ['New plan', '/p/plan/new'], ['Cutting (new lot)', '/p/cut/new'], ['Lots', '/p/lots'], ['Lot tracker', '/p/lot/LOT-2417'], ['Karigar job work', '/p/karigar'], ['Karigar profile', '/p/karigar/k1'], ['Daily packing', '/p/daily'], ['Finished goods', '/p/fg'], ['Style stock', '/p/fg/MGF-141'], ['Costing Lab (PIN)', '/p/cost']]],
-  ['Sales', [['Sales', '/s'], ['Distributors', '/s/parties/dist'], ['Party profile', '/s/party/v1'], ['Visit check-in', '/s/visit/v5'], ['Take order', '/s/order/v4'], ['Orders', '/s/orders'], ['Order detail', '/s/orders/SO-2206'], ['Season booking', '/s/booking'], ['Catalogue', '/s/cat'], ['Style card', '/s/cat/MGF-114'], ['Salesman map', '/s/track'], ['Beat plan', '/s/beat'], ['Daily sales report', '/s/dpr'], ['Challans', '/s/challan'], ['New dispatch challan', '/s/challan/new?order=SO-2204']]],
+  ['Sales', [['Sales', '/s'], ['Leads (LMS)', '/s/leads'], ['Lead detail', '/s/lead/L-118'], ['New lead', '/s/lead/new'], ['Distributors', '/s/parties/dist'], ['Party profile', '/s/party/v1'], ['Visit check-in', '/s/visit/v5'], ['Take order', '/s/order/v4'], ['Orders', '/s/orders'], ['Order detail', '/s/orders/SO-2206'], ['Season booking', '/s/booking'], ['Catalogue', '/s/cat'], ['Style card', '/s/cat/MGF-114'], ['Salesman map', '/s/track'], ['Beat plan', '/s/beat'], ['Daily sales report', '/s/dpr'], ['Challans', '/s/challan'], ['New dispatch challan', '/s/challan/new?order=SO-2204']]],
   ['Accounting', [['Accounting', '/a'], ['Bills', '/a/bills'], ['New bill', '/a/bills/new?order=SO-2206'], ['Bill PDF', '/doc/bill/MI%2F26-27%2F0386'], ['Receipts', '/a/pay'], ['Receive payment', '/a/pay/new?party=v2'], ['Udhari', '/a/udhari'], ['Karigar wages', '/a/wages'], ['Reports', '/a/reports'], ['Documents', '/docs']]],
   ['Digital', [['Digital', '/d'], ['SMM calendar', '/d/cal'], ['Owner requests', '/d/req'], ['Agency bills', '/d/bills']]],
   ['Everyone', [['Tasks', '/tasks'], ['New task', '/tasks/new'], ['Alerts', '/alerts'], ['Me & settings', '/me'], ['Users & access', '/me/users'], ['User login', '/me/users/amit'], ['Styles & price list', '/me/styles'], ['Party-type rates', '/me/prices'], ['Custom fields', '/me/fields'], ['Firm details', '/me/company']]],

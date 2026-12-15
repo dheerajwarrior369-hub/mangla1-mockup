@@ -213,6 +213,7 @@ let TASKS = [
 ];
 
 const ALERTS = [
+  { c: 'b', icon: 'spark', t: 'New lead from IndiaMART', s: 'Shri Ram Footwear & Rainwear, Hisar · Amit', time: '9:20 AM', go: '/s/lead/L-114', day: 'Today' },
   { c: 'r', icon: 'alert', t: 'Nylon zip #5 is low', s: '2,600 left · minimum 3,000', time: '9:12 AM', go: '/p/raw/zip', day: 'Today' },
   { c: 'o', icon: 'clock', t: 'PO-0144 needs your approval', s: 'Sonu · YKK Point · 6,000 zips', time: '9:05 AM', go: '/p/po/PO-0144', day: 'Today' },
   { c: 'b', icon: 'bag', t: 'New April booking · ₹4.4 L', s: 'Gupta Rainwear House · Amit', time: '8:50 AM', go: '/s/orders/SO-2207', day: 'Today' },
@@ -264,3 +265,17 @@ const DPR = {
   '14 Dec': { amit: [9, 4, 92000], vivek: [5, 2, 41000], rahul: [7, 4, 312000] },
 };
 const PHOTOS = {};
+
+/* leads (LMS) — new dealers / buyers before they become a party */
+const LSTAGES = [['new', 'New'], ['talk', 'Contacted'], ['cat', 'Catalogue sent'], ['sample', 'Sample sent'], ['nego', 'Rate talk'], ['won', 'Won'], ['lost', 'Lost']];
+const LSRC = ['IndiaMART', 'Facebook ad', 'Instagram', 'WhatsApp', 'Phone call', 'Reference', 'Trade fair'];
+let LEADS = [
+  { id: 'L-118', name: 'Patna Rainwear Agency', who2: 'Sunil Prasad', city: 'Patna', state: 'Bihar', phone: '+91 94311 20877', src: 'IndiaMART', type: 'dist', need: 'Wants distributorship for Bihar · 4,000 pcs first season', val: 1800000, stage: 'nego', sm: 'rahul', next: '16 Dec', log: [['12 Dec', 'Enquiry on IndiaMART'], ['12 Dec', 'Call — interested in gents suits'], ['13 Dec', 'Catalogue sent on WhatsApp'], ['15 Dec', 'Asked 6% below distributor rate']] },
+  { id: 'L-117', name: 'Kolkata Rain House', who2: 'Arup Sen', city: 'Kolkata', state: 'West Bengal', phone: '+91 98300 44120', src: 'Facebook ad', type: 'whole', need: 'Ladies coats and kids suits', val: 450000, stage: 'sample', sm: 'amit', next: '18 Dec', log: [['9 Dec', 'Lead from Facebook ad'], ['10 Dec', 'Catalogue sent'], ['14 Dec', 'Sample sent: MGF-161, MGF-163 · LR 22790']] },
+  { id: 'L-116', name: 'Zomato Fleet Gurugram', who2: 'Fleet manager', city: 'Gurugram', state: 'Haryana', phone: '+91 99100 77231', src: 'Reference', type: 'inst', need: 'Reflective suits for 600 riders', val: 420000, stage: 'cat', sm: 'amit', next: '17 Dec', log: [['14 Dec', 'Reference from Swiggy fleet buyer'], ['15 Dec', 'Catalogue sent']] },
+  { id: 'L-115', name: 'Jammu Umbrella & Rainwear', who2: 'Rakesh Gupta', city: 'Jammu', state: 'J&K', phone: '+91 94191 55802', src: 'Phone call', type: 'whole', need: 'Asked rates for PVC suits', val: 220000, stage: 'talk', sm: 'vivek', next: '15 Dec', log: [['15 Dec', 'Called the office']] },
+  { id: 'L-114', name: 'Shri Ram Footwear & Rainwear', who2: 'Ram Niwas', city: 'Hisar', state: 'Haryana', phone: '+91 98120 30944', src: 'WhatsApp', type: 'retail', need: 'Small shop — 2 boxes mixed', val: 45000, stage: 'new', sm: 'amit', next: '16 Dec', log: [['16 Dec', 'WhatsApp message from the catalogue status']] },
+  { id: 'L-113', name: 'Odisha Traders', who2: 'P. Mohanty', city: 'Cuttack', state: 'Odisha', phone: '+91 94370 11265', src: 'Trade fair', type: 'dist', need: 'Met at Delhi garment fair', val: 900000, stage: 'new', sm: 'rahul', next: '19 Dec', log: [['10 Dec', 'Card from trade fair']] },
+  { id: 'L-112', name: 'Chandigarh Bike Gear', who2: 'Simran Kaur', city: 'Chandigarh', state: 'Punjab', phone: '+91 98140 66219', src: 'Instagram', type: 'retail', need: 'Rider suits, black only', val: 60000, stage: 'won', sm: 'vivek', next: '', log: [['2 Dec', 'Instagram DM'], ['5 Dec', 'First order placed']] },
+  { id: 'L-111', name: 'Agra Cloth Mart', who2: 'Vinay Jain', city: 'Agra', state: 'UP', phone: '+91 98370 22841', src: 'IndiaMART', type: 'whole', need: 'Wanted cheaper PVC only', val: 150000, stage: 'lost', sm: 'rahul', next: '', lost: 'Rate too high', log: [['1 Dec', 'Enquiry'], ['4 Dec', 'Lost — rate too high']] },
+];

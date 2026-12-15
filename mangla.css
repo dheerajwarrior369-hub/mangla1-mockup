@@ -63,3 +63,20 @@ body{background:#E6EBF2}
 .mhq svg{width:15px;height:15px}
 .mdot{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--sep)}
 .mcity.hq{transform:translate(-50%,14px);font-weight:600;color:var(--brand)}
+/* leads */
+.funnel{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 16px 12px}
+.funnel div{background:#fff;border-radius:12px;padding:9px 2px 8px;text-align:center;cursor:pointer}
+.funnel div.on{background:var(--tint);color:#fff}.funnel div.on span{color:rgba(255,255,255,.85)}
+.funnel b{display:block;font-size:20px;font-weight:700}.funnel span{font-size:10px;color:var(--l2);font-weight:500;line-height:1.15;display:block}
+.lstages{display:flex;margin:2px 16px 14px;background:#fff;border-radius:16px;padding:14px 6px 10px}
+.lstages div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;position:relative;text-align:center}
+.lstages div:not(:last-child):after{content:"";position:absolute;top:8px;left:calc(50% + 10px);right:calc(-50% + 10px);height:2px;background:var(--fill)}
+.lstages div.done:not(:last-child):after{background:var(--g)}
+.lstages i{width:18px;height:18px;border-radius:50%;background:var(--fill)}
+.lstages .done i{background:var(--g)}.lstages .now i{background:var(--tint);box-shadow:0 0 0 4px var(--tint-bg)}
+.lstages span{font-size:10.5px;color:var(--l2);line-height:1.15}.lstages .now span{color:var(--label);font-weight:600}
+/* language switch */
+.langsw{display:flex;background:#E4E4EA;border-radius:10px;padding:2px;margin:0 16px 18px}
+.langsw div{flex:1;text-align:center;padding:8px 0;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;color:var(--label)}
+.langsw div.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+html[lang=hi] body{font-family:-apple-system,"Kohinoor Devanagari","Noto Sans Devanagari",system-ui,sans-serif}

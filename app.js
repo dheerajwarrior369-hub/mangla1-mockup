@@ -1,0 +1,969 @@
+/* mangla1 — Mangla Industries staff app. Screens. Frame (router, sheets, icons) is in fw.js. */
+'use strict';
+Object.assign(IC, {
+  scissors: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  shirt: '<path d="M20.4 6.6 16 4a4 4 0 0 1-8 0L3.6 6.6a1 1 0 0 0-.5 1.2l1.2 3.4a1 1 0 0 0 1.2.6L7 11v9a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-9l1.5.8a1 1 0 0 0 1.2-.6l1.2-3.4a1 1 0 0 0-.5-1.2Z"/>',
+  drop: '<path d="M12 2.7S5 10.2 5 14.6a7 7 0 0 0 14 0C19 10.2 12 2.7 12 2.7Z"/>',
+  needle: '<path d="M3 21 14.5 9.5M17 3l4 4-6.5 6.5-4-4z"/><path d="M5 15c2-1 3.5-.5 4 1"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  hand: '<path d="M7 11V6a2 2 0 0 1 4 0v4M11 9V4a2 2 0 0 1 4 0v6M15 8a2 2 0 0 1 4 0v6a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4l-2.6-4.4a2 2 0 0 1 3.4-2L7 14"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+});
+
+/* ================= lookups ================= */
+const inrS = n => n >= 1e5 ? '₹' + (n / 1e5).toFixed(2).replace(/\.?0+$/, '') + ' L' : n >= 1e3 ? '₹' + (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : inr(n);
+const STY = id => STYLES.find(s => s.id === id) || STYLES[0];
+const V = id => PARTIES.find(p => p.id === id);
+const VTt = id => VT.find(t => t.id === id);
+const RW = id => RAW.find(r => r.id === id);
+const KG = id => KARIGARS.find(k => k.id === id) || { id, name: '—', who: '', rate: {}, area: '' };
+const LOT = id => LOTS.find(l => l.id === id);
+const ST = id => STAFF.find(s => s.id === id) || { id, name: '—', ini: '?', c: '#8E8E93', role: '', access: [], st: 'Left' };
+const SK = id => SKUS.find(s => s.id === id) || mkSku(id);
+const mkSku = id => { const [st, col, size] = id.split('|'); const s = { id, st, col, size, qty: 0, min: STY(st).box * 2 }; SKUS.push(s); return s; };
+const F = id => FIRMS.find(f => f.id === id) || FIRMS[0];
+const ME = 'nm';
+const BIO = window.BIO || 'Face ID';
+const firstStaff = () => STAFF.find(s => s.id !== ME && s.st !== 'Left').id;
+const S = { rawCat: 'all', fgG: 'all', vSort: 'signal', ordTab: 'open', billTab: 'all', taskTab: 'mine', agTab: 'Pending', lotTab: 'open', calDay: 16, pin: '', costOpen: false, cart: {}, cat: 'all', bkM: 'all' };
+
+const stName = id => STY(id).label;
+const skuName = id => { const s = SK(id); return `${stName(s.st)} · ${s.col} · ${s.size}`; };
+const bxs = (q, box) => { const b = Math.floor(q / box), l = q % box; return b ? `${b} box${b > 1 ? 'es' : ''}${l ? ` + ${l}` : ''}` : `${l} pcs`; };
+const szTot = sz => Object.values(sz).reduce((a, b) => a + b, 0);
+const szLine = sz => Object.entries(sz).map(([k, v]) => `${k} ${v}`).join(' · ');
+const rate = (sku, type) => { const s = STY(SK(sku).st); return Math.round(s.wsp * (type ? VTt(type).k : 1)); };
+const lineRate = (it, type) => it[2] != null ? it[2] : rate(it[0], type);
+const orderTotal = (items, type) => items.reduce((a, it) => a + lineRate(it, type) * it[1], 0);
+const orderPcs = items => items.reduce((a, it) => a + it[1], 0);
+const thumb = (stId, cls = '') => { const s = STY(stId), g = GROUPS.find(x => x.id === s.grp); return s.ph ? `<span class="thumb ${cls}"><img src="assets/p/${s.ph}.webp" alt=""></span>` : `<span class="thumb ph ${cls}" style="--c:${g.c}">${ic('shirt')}</span>`; };
+const rawSig = r => r.qty < r.min ? 'r' : r.qty < r.min * 1.5 ? 'y' : 'g';
+const venSig = v => v.avg <= 15 ? 'g' : v.avg <= 45 ? 'y' : 'r';
+const skuSig = s => s.qty < s.min ? 'r' : s.qty < s.min * 1.6 ? 'y' : 'g';
+const stStock = id => SKUS.filter(s => s.st === id);
+const stQty = id => stStock(id).reduce((a, s) => a + s.qty, 0);
+const stSig = id => { const l = stStock(id); return l.some(s => skuSig(s) === 'r') ? (l.filter(s => skuSig(s) === 'r').length > l.length / 2 ? 'r' : 'y') : 'g'; };
+const sigOrder = { r: 0, y: 1, g: 2 };
+const worst = arr => arr.reduce((w, n) => sigOrder[n.s] < sigOrder[w] ? n.s : w, 'g');
+const lotQty = l => szTot(l.sz);
+const lotPend = l => l.stage === 'stitch' ? lotQty(l) - l.back : 0;
+const stageName = k => STAGES.find(x => x[0] === k)[1];
+const kPend = k => LOTS.filter(l => l.k === k && l.stage === 'stitch').reduce((a, l) => a + lotPend(l), 0);
+const kUnpaid = k => LOTS.filter(l => l.k === k && !l.wpaid && l.back).reduce((a, l) => a + l.back * (KG(k).rate[STY(l.st).grp] || 0), 0);
+const kUnpaidPcs = k => LOTS.filter(l => l.k === k && !l.wpaid && l.back).reduce((a, l) => a + l.back, 0);
+const lowCount = () => RAW.filter(r => rawSig(r) === 'r').length + STYLES.filter(s => stSig(s.id) === 'r').length;
+const udhari = () => PARTIES.reduce((a, v) => a + v.bal, 0);
+const atKarigar = () => LOTS.reduce((a, l) => a + lotPend(l), 0);
+const CARTON = { 24: 'c24', 36: 'c36', 48: 'c48', 60: 'c60' };
+
+/* material needed to make n pieces of a style (cutting takes fabric; karigar issue takes trims; packing takes pouch, bag, carton) */
+function needs(stId, n) {
+  const s = STY(stId), u = USE[s.grp], out = [];
+  const add = (rid, need) => { if (!need) return; const r = RW(rid); if (!r) return; const after = r.qty - need; out.push({ name: r.name, need: Math.ceil(need * 100) / 100, have: r.qty, unit: r.unit, rid, s: after < 0 ? 'r' : after < r.min ? 'y' : 'g' }); };
+  add(FABRIC_OF(s), n * u.fab);
+  ['zip', 'btn', 'elastic', 'cord', 'stop', 'seam'].forEach(k => add(k, n * u[k]));
+  if (/R\/S|Double|PVC/i.test(s.cat + s.mat)) add('refl', 0);
+  add('thread', n * u.thread); add('woven', n); add('size', n); add('tag', n);
+  add(s.pouch === 'SF Pouch' ? 'sf' : 'pp', n); add('poly', n);
+  add(CARTON[s.box] || 'c36', Math.ceil(n / s.box));
+  return out;
+}
+const needRow = x => row({ lead: tl(x.s), ind: 44, t: x.name, s: `Need ${num(x.need)} · have ${num(x.have)} ${x.unit}`, v: x.s === 'r' ? `<span style="color:var(--r);font-weight:600">−${num(x.need - x.have)}</span>` : '', go: x.s !== 'g' ? '/p/raw/' + x.rid : undefined });
+
+/* costing (Costing Lab) — sample numbers per piece */
+function costOf(stId) {
+  const s = STY(stId), u = USE[s.grp], fab = RW(FABRIC_OF(s));
+  const L = [
+    ['Fabric · ' + fab.name, u.fab * fab.rate, `${u.fab} m × ₹${fab.rate}`],
+    ['Zip, buttons, elastic, cord', u.zip * RW('zip').rate + u.btn * RW('btn').rate + u.elastic * RW('elastic').rate + u.cord * RW('cord').rate + u.stop * RW('stop').rate, 'trims'],
+    ['Seam sealing tape', u.seam * RW('seam').rate, `${u.seam} m × ₹${RW('seam').rate}`],
+    ['Thread', u.thread * RW('thread').rate, ''],
+    ['Stitching (karigar)', KARIGARS[0].rate[s.grp], 'per piece'],
+    ['Sealing & checking labour', 6, 'in-house'],
+    ['Labels & hang tag', RW('woven').rate + RW('size').rate + RW('tag').rate, ''],
+    ['Pouch, poly bag, carton', RW(s.pouch === 'SF Pouch' ? 'sf' : 'pp').rate + RW('poly').rate + (RW(CARTON[s.box] || 'c36').rate / s.box), ''],
+  ];
+  const direct = L.reduce((a, x) => a + x[1], 0), oh = direct * 0.08;
+  L.push(['Overheads 8%', oh, 'power, rent, staff']);
+  const cost = direct + oh;
+  return { L, cost, margin: s.wsp - cost, pct: (s.wsp - cost) / s.wsp * 100 };
+}
+
+/* ================= actions ================= */
+let PKCB = () => { }, RATECB = () => { }, DCB = () => { }, STCB = () => { };
+const ACT = {
+  back: a => { const t = HIST[HIST.length - 1]; BACKNAV = true; nav(t ? t.p : a.dataset.def); },
+  set: a => { S[a.dataset.k] = isNaN(a.dataset.v) || a.dataset.v === '' ? a.dataset.v : +a.dataset.v; refresh(); },
+  togS: a => { S[a.dataset.k] = !S[a.dataset.k]; refresh(); },
+  closeOv: () => closeOv(),
+  export: a => actionSheet('Export', [['PDF', () => nav('/doc/report/' + a.dataset.key), '', 'pdf'], ['Excel (.xlsx)', () => hud('Excel saved<br><small style="font-weight:400;color:var(--l2)">with Mangla logo, date & time</small>', 'table'), '', 'table']]),
+  share: a => actionSheet(a.dataset.t || 'Share', [['WhatsApp', () => ACT.waDoc(), '', 'msg'], ['Save PDF', () => hud('PDF saved', 'pdf'), '', 'pdf'], ['Print', () => hud('Sent to printer', 'file'), '', 'file']]),
+  waDoc: () => hud('Opening WhatsApp<br><small style="font-weight:400;color:var(--l2)">PDF attached</small>', 'msg'),
+  pdfSave: () => hud('PDF saved', 'pdf'),
+  call: () => hud('Calling…', 'phone'), wa: () => hud('Opening WhatsApp', 'msg'), map: () => hud('Opening Maps', 'pin'),
+  signout: () => nav('/login'),
+  login: () => { nav('/'); setTimeout(() => hud('Welcome back'), 450); },
+  bio: () => ACT.login(),
+  person: a => { $$('.person', a.parentNode).forEach(p => p.classList.remove('on')); a.classList.add('on'); S[a.dataset.k || 'who'] = a.dataset.id; },
+  tog: a => { a.classList.toggle('on'); const { uid, m } = a.dataset; if (uid) { const u = ST(uid); u.access = a.classList.contains('on') ? [...new Set([...u.access, m])] : u.access.filter(x => x !== m); } },
+  doneTask: a => { const t = TASKS.find(x => x.id === a.dataset.id); t.done = !t.done; a.classList.toggle('on', t.done); setTimeout(refresh, 350); if (t.done) hud('Done'); },
+  key: a => {
+    const k = a.dataset.k;
+    if (k === 'del') S.pin = S.pin.slice(0, -1); else if (S.pin.length < 4) S.pin += k;
+    $$('.pdots i').forEach((d, i) => d.classList.toggle('f', i < S.pin.length));
+    if (S.pin.length === 4) setTimeout(() => { S.costOpen = true; S.pin = ''; navR('/p/cost/list'); hud('Unlocked', 'unlock'); }, 250);
+  },
+  lockCost: () => { S.costOpen = false; nav('/p'); hud('Locked', 'lock'); },
+  /* purchase orders */
+  approve: a => { const po = POS.find(p => p.id === a.dataset.id); po.status = 'Approved'; TASKS.forEach(t => { if (t.t.includes(po.id)) t.done = true; }); refresh(); banner('Purchase order approved', `${po.id} · share the PDF with ${po.sup.split(',')[0]} on WhatsApp`); },
+  reject: a => { const po = POS.find(p => p.id === a.dataset.id); po.status = 'Rejected'; refresh(); hud('Rejected', 'x'); },
+  poRecv: a => { const po = POS.find(p => p.id === a.dataset.id); po.status = 'Received'; po.items.forEach(([rid, q]) => { RW(rid).qty += q; RW(rid).last = TODAY; }); refresh(); hud('Stock added'); },
+  savePO: () => {
+    const rid = S.poItem, q = +S.poQty || 0; if (!q) return hud('Enter quantity', 'alert');
+    const id = 'PO-0' + (145 + POS.length - 4), rr = RW(rid);
+    POS.unshift({ id, sup: S.poSup || rr.sup, date: TODAY, by: ME, status: 'Awaiting approval', items: [[rid, q]], del: S.poDel || '19 Dec' });
+    navR('/p/po/' + id); setTimeout(() => banner('Sent for approval', `${id} · ${rr.name} × ${num(q)} ${rr.unit}`), 600);
+  },
+  receipt: () => photoSheet('Add bill / receipt photo', src => { const r = RW(curPath.split('/').pop()); r.receipts++; if (src) (PHOTOS['rc:' + r.id] = PHOTOS['rc:' + r.id] || []).push({ src, date: TODAY }); refresh(); hud('Receipt saved', 'camera'); }),
+  addStock: a => { const r = RW(a.dataset.id); sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Stock received</b><a data-act="addStockOk" data-id="${r.id}" style="background:var(--tint);color:#fff">${ic('check')}</a></div><div class="sec-h">${r.name}</div>${group([`<div class="row"><span class="lbl">Quantity</span><input id="as-q" inputmode="decimal" placeholder="0"><span style="color:var(--l2)">${r.unit}</span></div>`, `<div class="row"><span class="lbl">Supplier</span><input value="${esc(r.sup.split(',')[0])}"></div>`, `<div class="row"><span class="lbl">Bill no.</span><input placeholder="Optional"></div>`])}<div class="sec-f">Take a photo of the supplier’s bill after saving.</div>`); setTimeout(() => $('#as-q') && $('#as-q').focus(), 420); },
+  addStockOk: a => { const r = RW(a.dataset.id), q = parseFloat($('#as-q').value) || 0; closeOv(); if (!q) return; r.qty += q; r.last = TODAY; refresh(); hud(`${num(q)} ${r.unit} added`); },
+  /* style picker */
+  pickStyle: a => openStylePicker(v => { S[a.dataset.k] = v; const s = STY(v); S[a.dataset.ck || 'xc'] = s.colours[0]; refresh(); }),
+  stPick: a => { closeOv(); setTimeout(() => STCB(a.dataset.id), 60); },
+  stG: a => { S.spG = a.dataset.v; setSheet(stylePickerHTML()); },
+  /* size steppers */
+  sz: a => { const o = S[a.dataset.o]; const k = a.dataset.s, st = +a.dataset.st || 6; o[k] = Math.max(0, (o[k] || 0) + (+a.dataset.d) * st); const el = a.parentNode.querySelector('input'); el.value = o[k]; const t = $('#' + a.dataset.o + '-tot'); if (t) t.textContent = num(szTot(o)) + ' pcs'; if (LIVE[a.dataset.live]) LIVE[a.dataset.live](); },
+  /* cutting */
+  saveCut: () => {
+    const n = szTot(S.cutSz); if (!n) return hud('Enter pieces', 'alert');
+    const s = STY(S.cutSt), fab = RW(FABRIC_OF(s)), used = +S.cutFab || Math.round(n * USE[s.grp].fab);
+    const id = 'LOT-2' + (419 + LOTS.length - 7);
+    LOTS.unshift({ id, st: s.id, col: S.cutCol, sz: { ...S.cutSz }, cut: TODAY, by: S.who || 'salim', fab: used, stage: 'cut', k: '', out: '', back: 0, rej: 0 });
+    fab.qty = Math.max(0, fab.qty - used);
+    if (S.cutPlan) { const pl = PLANS.find(p => p.id === S.cutPlan); if (pl) { pl.status = 'Done'; pl.lot = id; } }
+    navR('/p/lot/' + id); setTimeout(() => banner('Lot cut', `${id} · ${s.label} ${S.cutCol} · ${num(n)} pcs · ${num(used)} m ${fab.name} taken out`), 600);
+  },
+  issue: a => { const l = LOT(a.dataset.id); sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Issue to karigar</b><span></span></div><div class="sec-h">${l.id} · ${stName(l.st)} ${l.col} · ${num(lotQty(l))} pcs</div>${group(KARIGARS.map(k => row({ icon: k.inhouse ? 'factory' : 'needle', cls: k.inhouse ? 'c-gray' : 'c-indigo', t: k.name, s: `${k.inhouse ? 'Own machines' : `₹${k.rate[STY(l.st).grp]}/pc`} · ${num(kPend(k.id))} pcs with them now`, act: 'issueTo', data: `data-id="${l.id}" data-k="${k.id}"` })))}<div class="sec-f">A job-work challan is made and zips, buttons, elastic and cord for the lot are taken out of the store.</div>`); },
+  issueTo: a => {
+    const l = LOT(a.dataset.id); l.k = a.dataset.k; l.stage = 'stitch'; l.out = TODAY; closeOv();
+    needs(l.st, lotQty(l)).filter(x => ['zip', 'btn', 'elastic', 'cord', 'stop', 'thread'].includes(x.rid)).forEach(x => { RW(x.rid).qty = Math.max(0, RW(x.rid).qty - x.need); });
+    const id = 'JW-0' + (157 + CHALLANS.filter(c => c.type === 'job').length - 2);
+    CHALLANS.unshift({ id, type: 'job', k: l.k, date: TODAY, time: '3:10 PM', vehicle: 'Tempo', lot: l.id, items: [] });
+    refresh(); banner(`Issued to ${KG(l.k).name}`, `${l.id} · ${num(lotQty(l))} pcs · job-work challan ${id}`);
+  },
+  recv: a => { const l = LOT(a.dataset.id); S.rv = Math.min(lotPend(l), 36); sheet(recvSheet(l)); },
+  rvQ: a => { const l = LOT(a.dataset.id); S.rv = Math.max(0, Math.min(lotPend(l), S.rv + (+a.dataset.d) * 6)); setSheet(recvSheet(l)); },
+  rvAll: a => { const l = LOT(a.dataset.id); S.rv = lotPend(l); setSheet(recvSheet(l)); },
+  rvOk: a => { const l = LOT(a.dataset.id); l.back += S.rv; closeOv(); if (lotPend(l) === 0) l.stage = 'check'; refresh(); hud(`${S.rv} pcs received`); },
+  checkDone: a => { const l = LOT(a.dataset.id); S.rj = l.rej || 0; sheet(checkSheet(l)); },
+  rjQ: a => { S.rj = Math.max(0, S.rj + (+a.dataset.d)); setSheet(checkSheet(LOT(a.dataset.id))); },
+  packLot: a => {
+    const l = LOT(a.dataset.id); l.rej = S.rj || 0; closeOv(); l.stage = 'packed';
+    const good = lotQty(l) - l.rej, sz = { ...l.sz }; let cut = l.rej; for (const k of Object.keys(sz).reverse()) { const t = Math.min(cut, sz[k]); sz[k] -= t; cut -= t; }
+    Object.entries(sz).forEach(([k, q]) => { SK(`${l.st}|${l.col}|${k}`).qty += q; });
+    needs(l.st, good).filter(x => ['woven', 'size', 'tag', 'pp', 'sf', 'poly', 'c24', 'c36', 'c48', 'c60'].includes(x.rid)).forEach(x => { RW(x.rid).qty = Math.max(0, RW(x.rid).qty - x.need); });
+    DAILY.unshift({ id: 'DP-0' + (332 + DAILY.length - 3), date: TODAY, time: '4:45 PM', lot: l.id, st: l.st, col: l.col, sz, who: ME });
+    refresh(); banner('Packed into finished goods', `${l.id} · ${num(good)} pcs (${bxs(good, STY(l.st).box)})${l.rej ? ` · ${l.rej} rejected` : ''}`);
+  },
+  /* plans */
+  savePlan: () => {
+    const n = szTot(S.plSz); if (!n) return hud('Enter pieces', 'alert');
+    const id = 'PL-' + (121 + PLANS.length - 4), who = S.who || 'salim', due = S.plD || 'Today';
+    PLANS.unshift({ id, st: S.plSt, col: S.plCol, sz: { ...S.plSz }, who, due, when: due === 'Today' ? 'today' : 'week', status: 'To do' });
+    TASKS.unshift({ id: 't' + Date.now(), t: `Cut ${stName(S.plSt)} ${S.plCol} · ${num(n)} pcs`, who, by: ME, due, mod: 'Production', done: false });
+    navR('/p/plan'); setTimeout(() => banner(`Task sent to ${ST(who).name}`, `${stName(S.plSt)} ${S.plCol} · ${szLine(S.plSz)} · ${due}`), 600);
+  },
+  plDate: () => pickDate(null, d => { S.plD = d === TODAY ? 'Today' : d === '17 Dec' ? 'Tomorrow' : d; refresh(); }, 'Plan date'),
+  dpM: () => { S.dpm = S.dpm === 11 ? 0 : 11; setSheet(dateSheet()); },
+  dpPick: a => { closeOv(); setTimeout(() => DCB(a.dataset.v), 50); },
+  /* orders */
+  addStyle: a => { const vid = a.dataset.v; openStylePicker(st => { S.ol = { st, col: STY(st).colours[0], sz: Object.fromEntries(STY(st).sizes.map(x => [x, 0])), v: vid, rate: null }; sheet(lineSheet()); }); },
+  olCol: a => { S.ol.col = a.dataset.v; setSheet(lineSheet()); },
+  olSz: a => { const k = a.dataset.s; S.ol.sz[k] = Math.max(0, S.ol.sz[k] + (+a.dataset.d) * 6); setSheet(lineSheet()); },
+  olBox: a => { const b = STY(S.ol.st).box; Object.keys(S.ol.sz).forEach(k => { S.ol.sz[k] += b; }); setSheet(lineSheet()); },
+  olAdd: () => { const o = S.ol; if (!szTot(o.sz)) return hud('Add pieces', 'alert'); closeOv(); const c = (S.cart[o.v] = S.cart[o.v] || []); Object.entries(o.sz).forEach(([k, q]) => { if (q) c.push(o.rate != null ? [`${o.st}|${o.col}|${k}`, q, o.rate] : [`${o.st}|${o.col}|${k}`, q]); }); refresh(); hud('Added'); },
+  rmLine: a => { S.cart[a.dataset.v].splice(+a.dataset.i, 1); refresh(); },
+  editRate: a => { const it = S.cart[a.dataset.v][+a.dataset.i], vt = V(a.dataset.v).type; sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Rate</b><a data-act="rateOk" style="background:var(--tint);color:#fff">${ic('check')}</a></div><div class="sec-h">${skuName(it[0])}</div>${group([`<div class="row"><span class="lbl">Rate per pc</span><span style="color:var(--l2)">₹</span><input id="rate-in" inputmode="decimal" value="${lineRate(it, vt)}"></div>`])}<div class="sec-f">${VTt(vt).name} rate ${inr(rate(it[0], vt))} · WSP ${inr(STY(SK(it[0]).st).wsp)}</div>`); RATECB = v => { if (v === rate(it[0], vt)) it.length = 2; else it[2] = v; refresh(); }; setTimeout(() => { const i = $('#rate-in'); i && (i.focus(), i.select()); }, 420); },
+  rateOk: () => { const v = parseFloat($('#rate-in').value) || 0; closeOv(); RATECB(v); hud('Rate changed'); },
+  saveOrder: a => {
+    const vid = a.dataset.v, c = S.cart[vid] || []; if (!c.length) return hud('Add a style', 'alert');
+    const id = 'SO-2' + (208 + ORDERS.length - 8), book = S.oBook && S.oBook !== 'now' ? S.oBook : null;
+    ORDERS.unshift({ id, v: vid, date: TODAY, status: book ? 'Booked' : 'Pending', book, items: c.map(x => x.slice()) });
+    S.cart[vid] = []; navR('/doc/order/' + id); setTimeout(() => banner(book ? `${book} booking saved` : 'Order saved', `${V(vid).name} · ${num(orderPcs(ORDERS[0].items))} pcs · ${inr(orderTotal(ORDERS[0].items, V(vid).type))}`), 600);
+  },
+  orderStatus: a => { const o = ORDERS.find(x => x.id === a.dataset.id); o.status = a.dataset.s; refresh(); hud(o.status); },
+  /* challan + bill */
+  saveChallan: () => {
+    const o = ORDERS.find(x => x.id === S.chOrder); if (!o) return hud('Choose an order', 'alert');
+    const id = 'DC-0' + (413 + CHALLANS.filter(c => c.type === 'sales').length - 2);
+    CHALLANS.unshift({ id, type: 'sales', v: o.v, date: TODAY, time: '5:20 PM', vehicle: S.chVeh || 'HR 63 C 4521', trans: S.chTr || 'Shree Balaji Roadways', lr: S.chLr || '—', order: o.id, items: o.items.map(x => x.slice(0, 2)) });
+    o.items.forEach(([sid, q]) => { const s = SK(sid); s.qty = Math.max(0, s.qty - q); }); o.status = 'Dispatched';
+    navR('/doc/challan/' + id); setTimeout(() => banner('Mishra ji notified', `Dispatch challan ${id} · ${V(o.v).name} · ${CHALLANS[0].vehicle}`), 650);
+  },
+  saveBill: () => {
+    const o = ORDERS.find(x => x.id === S.blOrder); if (!o) return hud('Choose an order', 'alert');
+    const id = 'MI/26-27/0' + (389 + BILLS.length - 4);
+    BILLS.unshift({ id, firm: 'mi', v: o.v, date: TODAY, status: 'Due', disc: +S.blDisc || 0, cd: +S.blCd || 0, items: o.items.map(x => x.slice()) });
+    V(o.v).bal += billCalc(BILLS[0]).total; navR('/doc/bill/' + encodeURIComponent(id)); setTimeout(() => hud('Bill saved'), 500);
+  },
+  savePay: () => {
+    const v = V(S.payV), amt = +S.payAmt || 0; if (!v || !amt) return hud('Choose party and amount', 'alert');
+    const id = 'RC-0' + (522 + PAYMENTS.length - 4);
+    PAYMENTS.unshift({ id, v: v.id, date: TODAY, amt, mode: S.payMode || 'UPI', ref: S.payRef || '' }); v.bal = Math.max(0, v.bal - amt);
+    navR('/doc/receipt/' + id); setTimeout(() => hud('Payment saved'), 500);
+  },
+  payWages: a => {
+    const k = KG(a.dataset.k), amt = kUnpaid(k.id), pcs = kUnpaidPcs(k.id); if (!amt) return hud('Nothing due', 'alert');
+    const id = 'KP-00' + (93 + WAGES.length - 3);
+    WAGES.unshift({ id, k: k.id, date: TODAY, pcs, amt, mode: S.wMode || 'Bank' });
+    LOTS.forEach(l => { if (l.k === k.id && l.back) l.wpaid = true; }); k.paid = TODAY;
+    navR('/doc/wages/' + id); setTimeout(() => hud(`${inr(amt)} paid`), 500);
+  },
+  visitPhoto: () => photoSheet('Shop photo', src => { S.vPhoto = src || true; refresh(); }),
+  saveVisit: a => { const v = V(a.dataset.v); v.last = TODAY; v.next = S.vNext || '23 Dec'; S.vPhoto = null; navR('/s/party/' + v.id); setTimeout(() => hud('Visit saved'), 450); },
+  waStyle: a => { const s = STY(a.dataset.id); hud(`Opening WhatsApp<br><small style="font-weight:400;color:var(--l2)">${s.label} · photo + rates attached</small>`, 'msg'); },
+  waCat: () => hud('Opening WhatsApp<br><small style="font-weight:400;color:var(--l2)">Catalogue PDF attached</small>', 'msg'),
+  /* tasks, digital, settings */
+  saveTask: () => { const t = $('#task-t').value.trim() || 'New task', who = S.who || firstStaff(); TASKS.unshift({ id: 't' + Date.now(), t, who, by: ME, due: S.td || 'Today', mod: S.tm || 'Production', done: false }); S.taskTab = 'team'; navR('/tasks'); setTimeout(() => banner(`${ST(who).name} will get a notification`, t), 550); },
+  agPaid: a => { AGENCY.find(x => x.id === a.dataset.id).st = 'Paid'; refresh(); hud('Marked paid'); },
+  newReq: () => sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>New request</b><span></span></div>${group([`<div class="row col"><textarea id="req-t" placeholder="What do you need? e.g. Reel on the kids range"></textarea></div>`])}<div class="btns"><button class="btn p" data-act="saveReq">Send to Kajal</button></div>`),
+  saveReq: () => { const t = $('#req-t').value.trim() || 'New post idea'; REQUESTS.unshift({ id: 'q' + Date.now(), t, date: TODAY, st: 'To do', who: 'kajal' }); closeOv(); refresh(); banner('Request sent to Kajal', t); },
+  newPost: () => sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>New post · ${S.calDay} Dec</b><span></span></div>${group([`<div class="row"><input id="post-t" style="text-align:left" placeholder="Title"></div>`])}<div class="sec-h">Platform</div><div class="chips">${Object.keys(PLAT).map(p => `<button class="chip ${p === 'IG' ? 'on' : ''}" onclick="S.postP='${p}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${{ IG: 'Instagram', YT: 'YouTube', FB: 'Facebook' }[p]}</button>`).join('')}</div><div class="btns"><button class="btn p" data-act="savePost">Add</button></div>`),
+  savePost: () => { POSTS.push({ d: S.calDay, p: S.postP || 'IG', t: $('#post-t').value.trim() || 'New post', st: 'Draft' }); closeOv(); refresh(); hud('Added'); },
+  addField: a => { S.fieldArea = a.dataset.area; sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>New field</b><span></span></div><div class="sec-h">${S.fieldArea}</div>${group([`<div class="row"><input id="f-name" style="text-align:left" placeholder="Field name, e.g. Roll width"></div>`])}<div class="btns"><button class="btn p" data-act="saveField">Add field</button></div>`); setTimeout(() => $('#f-name') && $('#f-name').focus(), 420); },
+  saveField: () => { const n = $('#f-name').value.trim(); if (!n) return; FIELDS[S.fieldArea].push([n, 'Text']); closeOv(); refresh(); hud('Field added'); },
+  photo: () => photoSheet('Profile photo', src => { if (src) S.photo = src; refresh(); hud('Photo updated', 'camera'); }),
+  staffLeft: a => actionSheet(`${ST(a.dataset.id).name} has left?`, [['Sign out his phone and block login', () => { ST(a.dataset.id).st = 'Left'; refresh(); hud('Signed out', 'out'); }, 'red', 'out']]),
+};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]');
+  if (a && a.closest('#phone')) { e.preventDefault(); const f = ACT[a.dataset.act]; f && f(a, e); return; }
+  const g = e.target.closest('[data-go]');
+  if (g) { e.preventDefault(); if (g.closest('.tab') || !g.closest('#phone')) CLEAR = true; nav(g.dataset.go); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.spq !== undefined) { S.spQ = t.value; $('#splist').innerHTML = styleGrid(); return; }
+  if (t.dataset.k && t.closest('.scroll')) { S[t.dataset.k] = t.type === 'number' ? +t.value : t.value; if (t.dataset.live) LIVE[t.dataset.live](); else if (!t.dataset.quiet) refresh(); }
+});
+const LIVE = {
+  cut: () => { const el = $('#cutcheck'); if (el) el.innerHTML = cutCheckHTML(); },
+  plan: () => { const el = $('#plancheck'); if (el) el.innerHTML = group(needs(S.plSt, szTot(S.plSz)).map(needRow), 'Material check'); },
+};
+window.addEventListener('hashchange', go);
+
+/* ================= sheets ================= */
+const styleGrid = () => {
+  const q = (S.spQ || '').toLowerCase(), l = STYLES.filter(s => (S.spG === 'all' || s.grp === S.spG) && (!q || (s.label + ' ' + s.id + ' ' + s.mat).toLowerCase().includes(q)));
+  return l.length ? `<div class="pgrid sg">${l.map(s => `<div class="pt" data-act="stPick" data-id="${s.id}">${thumb(s.id, 'lg')}<span>${s.label}</span><small>${s.id}</small></div>`).join('')}</div>` : `<div class="empty">No style found</div>`;
+};
+const stylePickerHTML = () => `<div class="sheet-h"><span></span><b>Choose style</b><a data-act="closeOv">${ic('x')}</a></div><label class="search">${ic('search')}<input data-spq placeholder="Name, code or fabric" autocomplete="off" value="${esc(S.spQ || '')}"></label>
+  <div class="chips">${[['all', 'All'], ...GROUPS.map(g => [g.id, g.name.split(' ')[0]])].map(([v, l]) => `<button class="chip ${S.spG === v ? 'on' : ''}" data-act="stG" data-v="${v}">${l}</button>`).join('')}</div><div id="splist">${styleGrid()}</div>`;
+function openStylePicker(cb) { STCB = cb; S.spG = 'all'; S.spQ = ''; sheet(stylePickerHTML()); }
+function lineSheet() {
+  const o = S.ol, s = STY(o.st), vt = V(o.v).type, r = Math.round(s.wsp * VTt(vt).k), n = szTot(o.sz);
+  return `<div class="sheet-h"><span></span><b>${s.label}</b><a data-act="closeOv">${ic('x')}</a></div>
+  <div class="stcard">${thumb(s.id, 'xl')}<div><b>${s.id}</b><span>${s.cat}<br>${s.mat}</span><span>WSP ${inr(s.wsp)}${s.mrp ? ' · MRP ' + inr(s.mrp) : ''}</span></div></div>
+  <div class="sec-h">Colour</div><div class="chips">${s.colours.map(c => `<button class="chip ${c === o.col ? 'on' : ''}" data-act="olCol" data-v="${c}">${c}</button>`).join('')}</div>
+  <div class="sec-h">Pieces by size<span style="text-transform:none">1 bundle = ${s.bundle} pcs</span></div>
+  ${group(Object.keys(o.sz).map(k => `<div class="row"><div class="t"><b>${k}</b><small>${num(SK(`${s.id}|${o.col}|${k}`).qty)} pcs in stock</small></div><div class="step"><button data-act="olSz" data-s="${k}" data-d="-1">−</button><input value="${o.sz[k]}" readonly><button data-act="olSz" data-s="${k}" data-d="1">+</button></div></div>`).concat([`<div class="row center" data-act="olBox">${ic('plusc')} Add a full box (${s.box} pcs) of each size</div>`, row({ t: `<b>${num(n)} pcs</b><small>${VTt(vt).name} rate ${inr(r)} per pc</small>`, v: `<b style="color:var(--label)">${inr(r * n)}</b>` })]))}
+  <div class="btns"><button class="btn p" data-act="olAdd">${ic('plus')}Add to order</button></div>`;
+}
+const recvSheet = l => `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Pieces back</b><span></span></div><div class="sec-h">${l.id} · ${KG(l.k).name}</div>
+  ${group([`<div class="row"><div class="t">Stitched pieces received<small>${num(lotPend(l))} still with the karigar</small></div><div class="step"><button data-act="rvQ" data-id="${l.id}" data-d="-1">−</button><input value="${S.rv}" readonly><button data-act="rvQ" data-id="${l.id}" data-d="1">+</button></div></div>`, `<div class="row center" data-act="rvAll" data-id="${l.id}">All ${num(lotPend(l))} pcs</div>`])}
+  <div class="sec-f">Wages for these pieces are added to the karigar’s hisaab.</div><div class="btns"><button class="btn p" data-act="rvOk" data-id="${l.id}">Save</button></div>`;
+const checkSheet = l => `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Sealing & checking</b><span></span></div><div class="sec-h">${l.id} · ${num(lotQty(l))} pcs</div>
+  ${group([`<div class="row"><div class="t">Rejected / for alteration<small>Seam leak, stain, wrong size</small></div><div class="step"><button data-act="rjQ" data-id="${l.id}" data-d="-1">−</button><input value="${S.rj}" readonly><button data-act="rjQ" data-id="${l.id}" data-d="1">+</button></div></div>`, row({ t: '<b>Good pieces to pack</b>', v: `<b style="color:var(--label)">${num(lotQty(l) - S.rj)}</b>` })])}
+  <div class="sec-f">Packing adds the good pieces to finished goods by size and takes out pouches, poly bags, labels and cartons.</div><div class="btns"><button class="btn p" data-act="packLot" data-id="${l.id}">${ic('box')}Pack into stock</button></div>`;
+function pickDate(cur, cb, title = 'Choose date') { DCB = cb; S.dpSel = cur; S.dpT = title; S.dpm = 11; sheet(dateSheet()); }
+function dateSheet() {
+  const m = S.dpm, y = m === 0 ? 2027 : 2026, first = new Date(y, m, 1).getDay() || 7, n = new Date(y, m + 1, 0).getDate(), cells = [];
+  for (let i = 1; i < first; i++) cells.push('<div></div>');
+  for (let d = 1; d <= n; d++) { const k = `${d} ${MON[m]}`; cells.push(`<div class="cd ${k === TODAY ? 'today' : ''} ${k === S.dpSel ? 'sel' : ''} ${m === 11 && d < 16 ? 'past' : ''}" data-act="dpPick" data-v="${k}"><span>${d}</span></div>`); }
+  return `<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>${S.dpT}</b><span></span></div><div class="dp-m"><a data-act="dpM">${ic('chevL')}</a><b>${m === 0 ? 'January 2027' : 'December 2026'}</b><a data-act="dpM">${ic('chevR')}</a></div>
+  <div class="calh">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}</div><div class="cal">${cells.join('')}</div><div style="height:18px"></div>`;
+}
+const szSteppers = (o, sizes, step, live) => group(sizes.map(k => `<div class="row"><div class="t"><b>${k}</b></div><div class="step"><button data-act="sz" data-o="${o}" data-s="${k}" data-d="-1" data-st="${step}" data-live="${live || ''}">−</button><input value="${S[o][k] || 0}" readonly><button data-act="sz" data-o="${o}" data-s="${k}" data-d="1" data-st="${step}" data-live="${live || ''}">+</button></div></div>`).concat([row({ t: '<b>Total</b>', v: `<b id="${o}-tot" style="color:var(--label)">${num(szTot(S[o]))} pcs</b>` })]));
+const stylePickRow = (k, ck) => { const s = STY(S[k]); return `<div class="row" data-act="pickStyle" data-k="${k}" data-ck="${ck}">${thumb(s.id)}<div class="t">${s.label}<small>${s.id} · ${s.mat}</small></div><span class="chev">${ic('chevR')}</span></div>`; };
+
+/* ================= screens ================= */
+const MODS = [
+  { go: '/p', name: 'Production', icon: 'factory', cls: 'c-blue', sub: () => `${LOTS.filter(l => l.stage !== 'packed').length} lots running` },
+  { go: '/s', name: 'Sales', icon: 'store', cls: 'c-indigo', sub: () => `${ORDERS.filter(o => !['Delivered', 'Dispatched'].includes(o.status)).length} open orders` },
+  { go: '/a', name: 'Accounting', icon: 'rupee', cls: 'c-orange', sub: () => `${inrS(udhari())} udhari` },
+  { go: '/d', name: 'Digital', icon: 'mega', cls: 'c-purple', sub: () => `${POSTS.filter(p => p.d >= 16 && p.d <= 22).length} posts this week` },
+];
+const meAv = (cls = '') => S.photo && typeof S.photo === 'string' ? `<span class="avatar photo ${cls}" style="background-image:url('${photoSrc(S.photo)}')"></span>` : `<span class="avatar ${cls}">NM</span>`;
+const QUICK = [['scissors', 'Cutting', '/p/cut/new'], ['needle', 'Karigar', '/p/karigar'], ['bag', 'Order', '/s/pick'], ['truck', 'Challan', '/s/challan/new'], ['receipt', 'Bill', '/a/bills/new'], ['wallet', 'Payment', '/a/pay/new']];
+const quickHTML = () => `<div class="quick g3">${QUICK.map(([i, l, g]) => `<div class="qa" data-go="${g}"><span>${ic(i)}</span><span>${l}</span></div>`).join('')}</div>`;
+
+route(/^\/login$/, () => ({
+  noNav: true, noTabs: true, cls: 'white', title: 'Sign in',
+  note: ['Sign in', 'Staff sign in with the user ID and password the company gives them (N Mishra keeps these under Me → Users). After the first time, Face ID or fingerprint opens the app. When someone leaves, the owner signs his phone out from his own phone.'],
+  body: `<div class="login"><img class="mlogo" src="assets/logo-stack.png" alt="MANGLA Industries"><p>Staff app</p>
+  <div class="sec-h" style="width:100%;margin-top:30px">Sign in</div>
+  ${group([`<div class="row"><span class="lbl">User ID</span><input value="90506 66063" inputmode="tel"></div>`, `<div class="row"><span class="lbl">Password</span><input type="password" value="mg@4471"></div>`])}
+  <div class="sec-f" style="width:100%">ID and password are given by Mangla Industries. Forgot? Ask Mishra ji.</div>
+  <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div></div>`,
+}));
+
+route(/^\/$/, () => {
+  const att = (c, icon, n, l, g) => `<div class="att" data-go="${g}"><span class="ai bg-${c}">${ic(icon)}</span><div><b>${n}</b><span>${l}</span></div></div>`;
+  return {
+    noNav: true, tab: 'home', title: 'Home', cls: 'homea',
+    note: ['Home', 'Opens on a rain photo with the MG logo and your photo. Below: what needs action today — low stock (raw material and finished goods), purchase orders to approve, open orders, pieces lying with karigars, and udhari. Then the four sections and quick shortcuts. Every number opens the same list.'],
+    body: `<div class="hero-photo" data-go="/p/fg"><img src="assets/hero.jpg" alt="MANGLA rain suit"><div class="hp-top"><span class="plate"><img src="assets/icon.png" alt="MG"></span><span data-go="/me">${meAv()}</span></div><div class="hp-cap">Barish ka Asli Sathi</div></div>
+    <div class="home-h"><div class="date">Wednesday, 16 December</div><h1>Good morning, Mishra ji</h1></div>
+    <div class="hs">${att('r', 'alert', lowCount(), 'Low stock', '/low')}${att('o', 'clock', POS.filter(p => p.status === 'Awaiting approval').length, 'To approve', '/p/po')}${att('b', 'bag', ORDERS.filter(o => ['Pending', 'Packed', 'Booked'].includes(o.status)).length, 'Open orders', '/s/orders')}${att('p', 'needle', num(atKarigar()), 'With karigar', '/p/karigar')}${att('y', 'book', inrS(udhari()), 'Udhari', '/a/udhari')}</div>
+    <div class="mods">${MODS.map(m => `<div class="mod" data-go="${m.go}"><span class="ico md ${m.cls}">${ic(m.icon)}</span><div><b>${m.name}</b><small>${m.sub()}</small></div></div>`).join('')}</div>
+    <div class="sec-h2">Quick</div>${quickHTML()}`,
+  };
+});
+route(/^\/low$/, () => {
+  const raw = RAW.filter(r => rawSig(r) === 'r'), fg = STYLES.filter(s => stSig(s.id) === 'r');
+  return {
+    title: 'Low stock', back: ['Home', '/'], tab: 'home', right: exportBtn('low'),
+    note: ['Low stock', 'Everything below its minimum in one list — raw material (tap to make a purchase order) and finished goods styles where most sizes are below 2 boxes (tap to plan cutting).'],
+    body: `<div class="kv two" style="margin-bottom:6px"><div><b style="color:var(--r)">${raw.length}</b><span>Raw material</span></div><div><b style="color:var(--r)">${fg.length}</b><span>Styles</span></div></div>
+    ${group(raw.map(r => row({ lead: tl('r'), ind: 44, t: r.name, s: `Minimum ${num(r.min)} · ${r.sup.split(',')[0]}`, v: `${num(r.qty)} <small>${r.unit}</small>`, vk: 1, go: '/p/raw/' + r.id })), 'Raw material', 'Tap an item to make a purchase order.')}
+    ${group(fg.map(s => row({ lead: thumb(s.id), ind: 64, t: s.label, s: `${s.id} · ${num(stQty(s.id))} pcs in all sizes`, v: tl('r'), go: '/p/fg/' + s.id })), 'Finished goods', 'Tap a style to see sizes and plan cutting.')}`,
+  };
+});
+
+/* ---------- production ---------- */
+route(/^\/p$/, () => {
+  const sigs = RAW.map(rawSig), c = s => sigs.filter(x => x === s).length, run = LOTS.filter(l => l.stage !== 'packed');
+  return {
+    title: 'Production', back: ['Home', '/'], tab: 'home',
+    note: ['Production', 'Follows the factory floor: raw material → production plan → cutting (a lot) → stitching with karigars (job work) → seam sealing & checking → packing into finished goods. Costing Lab is locked with a PIN.'],
+    body: `<div class="grid">${appI('/p/raw', 'layers', 'c-teal', 'Raw Material', c('r'))}${appI('/p/plan', 'clip', 'c-orange', 'Production Plan', PLANS.filter(p => p.when === 'today' && p.status !== 'Done').length)}${appI('/p/cut/new', 'scissors', 'c-red', 'Cutting')}${appI('/p/lots', 'grid', 'c-indigo', 'Lots')}${appI('/p/karigar', 'needle', 'c-purple', 'Karigar Job Work')}${appI('/p/daily', 'chart', 'c-green', 'Daily Packing')}${appI('/p/fg', 'box', 'c-blue', 'Finished Goods')}${appI('/p/po', 'file', 'c-brown', 'Purchase Orders', POS.filter(p => p.status === 'Awaiting approval').length)}${appI('/p/cost', 'rupee', 'c-dark', 'Costing Lab', 0, true)}</div>
+    <div class="sec-h">Raw material signal</div>
+    <div class="card" data-go="/p/raw" style="cursor:pointer"><div class="stackbar"><i style="flex:${c('g')};background:var(--g)"></i><i style="flex:${c('y')};background:var(--y)"></i><i style="flex:${c('r')};background:var(--r)"></i></div>
+    <div class="sigsum"><div>${tl('g')} ${c('g')} <span>good</span></div><div>${tl('y')} ${c('y')} <span>watch</span></div><div>${tl('r')} ${c('r')} <span>low</span></div></div></div>
+    ${group(run.map(lotRow), 'Lots on the floor', 'Cut → Stitching → Sealing & checking → Packed')}`,
+  };
+});
+const stageBar = l => `<span class="stbar">${STAGES.map(([k], i) => `<i class="${STAGES.findIndex(x => x[0] === l.stage) >= i ? 'on' : ''}"></i>`).join('')}</span>`;
+const lotRow = l => row({ lead: thumb(l.st), ind: 64, t: `${stName(l.st)} · ${l.col}`, s: `${l.id} · ${stageName(l.stage)}${l.k && l.stage === 'stitch' ? ' · ' + KG(l.k).name : ''}<br>${stageBar(l)}`, v: `${num(lotQty(l))} <small>pcs</small>`, vk: 1, go: '/p/lot/' + l.id });
+
+route(/^\/p\/raw$/, () => {
+  const q = (S.rq || '').toLowerCase(), l = RAW.filter(r => (S.rawCat === 'all' || r.cat === S.rawCat) && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => sigOrder[rawSig(a)] - sigOrder[rawSig(b)]);
+  return {
+    title: 'Raw Material', back: ['Production', '/p'], tab: 'home', right: exportBtn('raw'),
+    note: ['Raw material', 'Fabric in metres, trims, thread, labels and packing. Red = below minimum, yellow = near it. Cutting takes fabric out automatically, issuing a lot to a karigar takes trims out, and packing takes pouches, bags, labels and cartons out.'],
+    body: `${search('rq', 'Search material')}${chips('rawCat', [['all', 'All'], ...RAWCATS.map(c => [c, c])])}
+    ${group(l.map(r => row({ lead: tl(rawSig(r)), ind: 44, t: r.name, s: `${r.cat} · minimum ${num(r.min)} ${r.unit}`, v: `${num(r.qty)} <small>${r.unit}</small>`, vk: 1, go: '/p/raw/' + r.id })))}`,
+  };
+});
+route(/^\/p\/raw\/(\w+)$/, id => {
+  const r = RW(id) || RAW[0], s = rawSig(r), pos = POS.filter(p => p.items.some(x => x[0] === r.id));
+  return {
+    title: r.name, back: ['Raw Material', '/p/raw'], tab: 'home', large: false,
+    note: ['Raw material item', 'Stock, minimum level (anyone can change it for now), supplier, rate and purchase history. "Stock received" adds what came in; attach the supplier’s bill photo. "Make purchase order" sends it for approval.'],
+    body: `<div class="hero" style="padding-top:12px"><span class="tl big ${s}"><i></i><i></i><i></i></span><div><h2>${num(r.qty)} ${r.unit}</h2><p>${{ g: 'Enough stock', y: 'Near minimum', r: 'Below minimum — order now' }[s]}</p></div></div>
+    ${group([row({ t: 'Minimum level', v: `${num(r.min)} ${r.unit}` }), row({ t: 'Supplier', v: r.sup.split(',')[0] }), row({ t: 'Last received', v: r.last }), row({ t: 'Rate', v: `₹${r.rate} / ${r.unit.replace(/s$/, '')}` }), row({ t: 'Category', v: r.cat })])}
+    <div class="btns"><button class="btn p" data-go="/p/po/new?item=${r.id}">${ic('file')}Make purchase order</button><button class="btn s" data-act="addStock" data-id="${r.id}">${ic('plus')}Stock received</button><button class="btn w" data-act="receipt">${ic('camera')}Add bill photo (${r.receipts})</button></div>
+    ${pos.length ? group(pos.map(p => row({ t: p.id, s: `${p.date} · ${p.status}`, v: `${num(p.items.find(x => x[0] === r.id)[1])} ${r.unit}`, go: '/p/po/' + p.id })), 'Purchase orders') : ''}`,
+  };
+});
+route(/^\/p\/po$/, () => ({
+  title: 'Purchase Orders', back: ['Production', '/p'], tab: 'home', right: nb('plus', 'data-go="/p/po/new"'),
+  note: ['Purchase orders', 'Store makes a PO when something is low; it goes to N Mishra for approval, then the PDF goes to the supplier on WhatsApp. When the material arrives, "Received" adds it to stock.'],
+  body: group(POS.map(p => row({ icon: 'file', cls: p.status === 'Awaiting approval' ? 'c-orange' : p.status === 'Received' ? 'c-green' : p.status === 'Rejected' ? 'c-red' : 'c-blue', t: p.sup.split(',')[0], s: `${p.id} · ${p.date} · ${p.items.map(([rid, q]) => `${RW(rid).name} × ${num(q)}`).join(', ')}`, v: pill(p.status === 'Awaiting approval' ? 'o' : p.status === 'Received' ? 'g' : p.status === 'Rejected' ? 'r' : 'b', p.status === 'Awaiting approval' ? 'Approve' : p.status), go: '/p/po/' + p.id }))),
+}));
+route(/^\/p\/po\/new$/, () => {
+  if (FRESH) { S.poItem = Q.get('item') || 'zip'; const r = RW(S.poItem); S.poQty = Math.max(r.min * 2 - r.qty, r.min); S.poSup = r.sup; S.poDel = '19 Dec'; }
+  const r = RW(S.poItem);
+  return {
+    title: 'New PO', back: ['Cancel', '/p/po'], noTabs: true, large: false,
+    note: ['New purchase order', 'Choose the material, quantity and delivery date. Quantity only — rates are agreed with the supplier. It goes to N Mishra for approval.'],
+    body: `<h1 class="large">Purchase order</h1>${group([`<div class="row"><span class="lbl">Item</span><select data-k="poItem" onchange="S.poItem=this.value;const r=RW(this.value);S.poQty=Math.max(r.min*2-r.qty,r.min);S.poSup=r.sup;refresh()">${RAW.map(x => `<option value="${x.id}" ${x.id === r.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>`, `<div class="row"><span class="lbl">Quantity</span><input type="number" data-k="poQty" data-quiet="1" value="${S.poQty}"><span style="color:var(--l2)">${r.unit}</span></div>`, `<div class="row"><span class="lbl">Supplier</span><input data-k="poSup" data-quiet="1" value="${esc(S.poSup)}"></div>`, `<div class="row"><span class="lbl">Delivery by</span><input data-k="poDel" data-quiet="1" value="${S.poDel}"></div>`])}
+    <div class="sec-f">In stock ${num(r.qty)} ${r.unit} · minimum ${num(r.min)} ${r.unit}</div><div class="btns"><button class="btn p" data-act="savePO">Send for approval</button></div>`,
+  };
+});
+route(/^\/p\/po\/([\w-]+)$/, id => {
+  const p = POS.find(x => x.id === id) || POS[0];
+  return {
+    title: p.id, back: ['Purchase Orders', '/p/po'], tab: 'home', large: false,
+    note: ['PO approval', 'What N Mishra sees: who asked, what, how much and by when. Approve or reject; after approval share the PDF on WhatsApp.'],
+    body: `<div class="hero" style="padding-top:12px"><span class="ico md ${p.status === 'Awaiting approval' ? 'c-orange' : 'c-blue'}">${ic('file')}</span><div><h2>${p.sup.split(',')[0]}</h2><p>${p.status} · asked by ${ST(p.by).name} · ${p.date}</p></div></div>
+    ${group(p.items.map(([rid, q]) => row({ t: RW(rid).name, s: `In stock ${num(RW(rid).qty)} · minimum ${num(RW(rid).min)}`, v: `${num(q)} ${RW(rid).unit}`, vk: 1 })).concat([row({ t: 'Delivery by', v: p.del })]), 'Items')}
+    <div class="btns">${p.status === 'Awaiting approval' ? `<button class="btn p" data-act="approve" data-id="${p.id}">${ic('check')}Approve</button><button class="btn w red" data-act="reject" data-id="${p.id}">Reject</button>` : p.status === 'Approved' ? `<button class="btn p" data-go="/doc/po/${p.id}">${ic('pdf')}PDF for supplier</button><button class="btn s" data-act="poRecv" data-id="${p.id}">${ic('box')}Material received</button>` : `<button class="btn s" data-go="/doc/po/${p.id}">${ic('pdf')}Open PDF</button>`}</div>`,
+  };
+});
+
+/* production plan */
+const planRow = pl => { const n = szTot(pl.sz), w = worst(needs(pl.st, n)); return row({ lead: thumb(pl.st), ind: 64, t: `${stName(pl.st)} · ${pl.col}`, s: `${szLine(pl.sz)}<br>${ST(pl.who).name} · ${pl.due}`, v: pl.status === 'Done' ? pill('g', 'Cut') : `${tl(w)}`, go: pl.status === 'Done' && pl.lot ? '/p/lot/' + pl.lot : '/p/cut/new?plan=' + pl.id }); };
+route(/^\/p\/plan$/, () => {
+  S.plTab = S.plTab || 'today';
+  const l = PLANS.filter(p => S.plTab === 'done' ? p.status === 'Done' : p.when === S.plTab && p.status !== 'Done');
+  return {
+    title: 'Production Plan', back: ['Production', '/p'], tab: 'home', right: nb('plus', 'data-go="/p/plan/new"'),
+    note: ['Production plan', 'What to cut next: style, colour and pieces per size, given as a task to the cutting master with a date. The traffic light checks fabric, trims and packing for the whole quantity. Tap a plan to open the cutting entry already filled in.'],
+    body: `${seg('plTab', [['today', 'Today'], ['week', 'Upcoming'], ['done', 'Done']])}${l.length ? group(l.map(planRow)) : `<div class="empty">${ic('clip')}<br>No plans</div>`}
+    <div class="sec-h">Season need</div>${group([row({ icon: 'cal', cls: 'c-blue', t: 'Booked for the season vs stock', s: 'Plan from dealers’ advance bookings', go: '/s/booking' })])}`,
+  };
+});
+route(/^\/p\/plan\/new$/, () => {
+  if (FRESH) { S.plSt = Q.get('st') || 'MGF-114'; const s = STY(S.plSt); S.plCol = s.colours[0]; S.plSz = Object.fromEntries(s.sizes.map(k => [k, s.box])); S.who = 'salim'; S.plD = 'Today'; }
+  const s = STY(S.plSt); if (!s.colours.includes(S.plCol)) S.plCol = s.colours[0]; if (Object.keys(S.plSz).join() !== s.sizes.join()) S.plSz = Object.fromEntries(s.sizes.map(k => [k, s.box]));
+  return {
+    title: 'New plan', back: ['Cancel', '/p/plan'], noTabs: true, large: false,
+    note: ['New production plan', 'Pick the style (photo grid), colour and pieces per size. Steps are in bundles of 6. Give it to the cutting master for today, tomorrow or any date; he gets a notification. The material check updates as you change pieces.'],
+    body: `<h1 class="large">Production plan</h1><div class="sec-h">Style</div>${group([stylePickRow('plSt', 'plCol')])}
+    <div class="sec-h">Colour</div>${chips('plCol', s.colours.map(c => [c, c]))}
+    <div class="sec-h">Pieces by size</div>${szSteppers('plSz', s.sizes, 6, 'plan')}<div class="sec-f">1 box = ${s.box} pcs · 1 bundle = ${s.bundle} pcs</div>
+    <div class="sec-h">Give task to</div><div class="people">${STAFF.filter(x => ['salim', 'rakesh'].includes(x.id)).map(x => personBtn(x, S.who)).join('')}</div>
+    <div class="sec-h">When</div><div class="chips">${['Today', 'Tomorrow'].map(x => `<button class="chip ${S.plD === x ? 'on' : ''}" data-act="set" data-k="plD" data-v="${x}">${x}</button>`).join('')}<button class="chip ${!['Today', 'Tomorrow'].includes(S.plD) ? 'on' : ''}" data-act="plDate">${ic('cal')} ${['Today', 'Tomorrow'].includes(S.plD) ? 'Date' : S.plD}</button></div>
+    <div id="plancheck">${group(needs(S.plSt, szTot(S.plSz)).map(needRow), 'Material check')}</div>
+    <div class="btns"><button class="btn p" data-act="savePlan">Give task</button></div>`,
+  };
+});
+
+/* cutting */
+const cutCheckHTML = () => { const s = STY(S.cutSt), n = szTot(S.cutSz), fab = RW(FABRIC_OF(s)), need = Math.round(n * USE[s.grp].fab); return group([row({ lead: tl(fab.qty < need ? 'r' : fab.qty - need < fab.min ? 'y' : 'g'), ind: 44, t: fab.name, s: `About ${num(need)} m for ${num(n)} pcs (${USE[s.grp].fab} m per pc)`, v: `${num(fab.qty)} m` })], 'Fabric'); };
+route(/^\/p\/cut\/new$/, () => {
+  if (FRESH) { const pl = PLANS.find(p => p.id === Q.get('plan')); S.cutPlan = pl ? pl.id : null; S.cutSt = pl ? pl.st : 'MGF-114'; const s = STY(S.cutSt); S.cutCol = pl ? pl.col : s.colours[0]; S.cutSz = pl ? { ...pl.sz } : Object.fromEntries(s.sizes.map(k => [k, s.box])); S.who = 'salim'; S.cutFab = ''; }
+  const s = STY(S.cutSt); if (!s.colours.includes(S.cutCol)) S.cutCol = s.colours[0]; if (Object.keys(S.cutSz).join() !== s.sizes.join()) S.cutSz = Object.fromEntries(s.sizes.map(k => [k, s.box]));
+  return {
+    title: 'Cutting', back: ['Cancel', '/p'], noTabs: true, large: false,
+    note: ['Cutting entry', 'The cutting master enters what he cut: style, colour, pieces per size and the fabric used (filled from the standard, editable). Saving makes a numbered LOT that follows the pieces through stitching, checking and packing, and takes the fabric out of stock.'],
+    body: `<h1 class="large">New lot</h1>${S.cutPlan ? `<div class="sec-f" style="margin-top:-4px">From plan ${S.cutPlan}</div>` : ''}<div class="sec-h">Style</div>${group([stylePickRow('cutSt', 'cutCol')])}
+    <div class="sec-h">Colour</div>${chips('cutCol', s.colours.map(c => [c, c]))}
+    <div class="sec-h">Pieces cut</div>${szSteppers('cutSz', s.sizes, 6, 'cut')}
+    <div id="cutcheck">${cutCheckHTML()}</div>
+    ${group([`<div class="row"><span class="lbl">Fabric used</span><input type="number" data-k="cutFab" data-quiet="1" placeholder="${Math.round(szTot(S.cutSz) * USE[s.grp].fab)}" value="${S.cutFab}"><span style="color:var(--l2)">m</span></div>`, ...FIELDS['Cutting lot'].map(([f]) => `<div class="row"><span class="lbl">${f}</span><input placeholder="Optional"></div>`)])}
+    <div class="sec-h">Cut by</div><div class="people">${STAFF.filter(x => ['salim', 'rakesh'].includes(x.id)).map(x => personBtn(x, S.who)).join('')}</div>
+    <div class="btns"><button class="btn p" data-act="saveCut">${ic('scissors')}Save lot</button></div>`,
+  };
+});
+route(/^\/p\/lots$/, () => {
+  const l = LOTS.filter(x => S.lotTab === 'open' ? x.stage !== 'packed' : x.stage === 'packed');
+  return {
+    title: 'Lots', back: ['Production', '/p'], tab: 'home', right: nb('plus', 'data-go="/p/cut/new"'),
+    note: ['Lots', 'Every cutting lot with its stage. A lot is one style and colour; it shows pieces per size, which karigar has it, how many came back and rejects.'],
+    body: `${seg('lotTab', [['open', 'On the floor'], ['packed', 'Packed']])}${l.length ? group(l.map(lotRow)) : `<div class="empty">No lots</div>`}`,
+  };
+});
+route(/^\/p\/lot\/([\w-]+)$/, id => {
+  const l = LOT(id) || LOTS[0], s = STY(l.st), si = STAGES.findIndex(x => x[0] === l.stage), k = KG(l.k);
+  const step = (i, t, sub) => `<div class="tstep ${si > i ? 'done' : si === i ? 'now' : ''}"><i>${si > i ? ic('check') : i + 1}</i><div><b>${t}</b><span>${sub}</span></div></div>`;
+  return {
+    title: l.id, back: ['Lots', '/p/lots'], tab: 'home', large: false, right: nb('pdf', `data-go="/doc/lot/${l.id}"`),
+    note: ['Lot tracker', 'One screen per lot: the four stages with dates and people. The next step is one button — issue to a karigar (makes a job-work challan), record pieces coming back, then sealing & checking with rejects, and pack into stock. The PDF is the job card / cutting slip.'],
+    body: `<div class="stcard big">${thumb(s.id, 'xl')}<div><b>${s.label} · ${l.col}</b><span>${s.id} · ${s.mat}</span><span>${szLine(l.sz)} = <b>${num(lotQty(l))} pcs</b></span></div></div>
+    <div class="track">${step(0, 'Cut', `${l.cut} · ${ST(l.by).name} · ${num(l.fab)} m fabric`)}${step(1, 'Stitching', l.k ? `${k.name} · out ${l.out} · back ${num(l.back)} of ${num(lotQty(l))}` : 'Not issued yet')}${step(2, 'Seam sealing & checking', si >= 2 ? `In-house${l.rej ? ` · ${l.rej} rejected` : ''}` : 'Waiting')}${step(3, 'Packed', si >= 3 ? `${num(lotQty(l) - l.rej)} pcs into finished goods` : 'Waiting')}</div>
+    <div class="btns">${l.stage === 'cut' ? `<button class="btn p" data-act="issue" data-id="${l.id}">${ic('needle')}Issue to karigar</button>` : l.stage === 'stitch' ? `<button class="btn p" data-act="recv" data-id="${l.id}">${ic('undo')}Pieces back from ${k.name.split(' ')[0]}</button><button class="btn w" data-act="call">${ic('phone')}Call ${k.who.split(' ')[0]}</button>` : l.stage === 'check' ? `<button class="btn p" data-act="checkDone" data-id="${l.id}">${ic('check')}Checking done — pack</button>` : `<button class="btn s" data-go="/p/fg/${l.st}">${ic('box')}See stock of this style</button>`}</div>
+    ${l.stage === 'stitch' ? `<div class="kv two"><div><b>${num(l.back)}</b><span>Back</span></div><div><b style="color:var(--o)">${num(lotPend(l))}</b><span>With karigar</span></div></div>` : ''}`,
+  };
+});
+
+/* karigar job work */
+route(/^\/p\/karigar$/, () => ({
+  title: 'Karigar Job Work', back: ['Production', '/p'], tab: 'home',
+  note: ['Karigar job work', 'Outside stitching units paid per piece, plus the in-house line. For each: pieces with them now, and wages due for pieces already returned. Tap one for their lots, rates and hisaab.'],
+  body: `<div class="kv two"><div><b style="color:var(--o)">${num(atKarigar())}</b><span>Pieces out</span></div><div><b>${inrS(KARIGARS.reduce((a, k) => a + kUnpaid(k.id), 0))}</b><span>Wages due</span></div></div>
+  ${group(KARIGARS.map(k => row({ icon: k.inhouse ? 'factory' : 'needle', cls: k.inhouse ? 'c-gray' : 'c-purple', t: k.name, s: `${k.who} · ${k.area} · ${k.machines} machines`, v: `${num(kPend(k.id))} <small>pcs</small>`, vk: 1, go: '/p/karigar/' + k.id })), 'Units', 'Pieces with them now.')}`,
+}));
+route(/^\/p\/karigar\/(\w+)$/, id => {
+  const k = KG(id), lots = LOTS.filter(l => l.k === id);
+  return {
+    title: k.name, back: ['Karigar', '/p/karigar'], tab: 'home', large: false,
+    note: ['Karigar profile', 'Lots with this unit, pieces back, piece rates by style group (editable), and wages due. "Pay wages" makes a payment slip PDF and clears the hisaab.'],
+    body: `<div class="hero" style="padding-top:12px"><span class="ico md ${k.inhouse ? 'c-gray' : 'c-purple'}">${ic('needle')}</span><div><h2>${k.name}</h2><p>${k.who} · ${k.area}</p></div></div>
+    <div class="kv three"><div><b style="color:var(--o)">${num(kPend(id))}</b><span>With them</span></div><div><b>${num(kUnpaidPcs(id))}</b><span>Unpaid pcs</span></div><div><b>${inrS(kUnpaid(id))}</b><span>Wages due</span></div></div>
+    <div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="wa">${ic('msg')}<span>WhatsApp</span></div><div data-go="/doc/wagesk/${id}">${ic('pdf')}<span>Hisaab</span></div></div>
+    ${group(lots.map(lotRow), 'Lots')}
+    ${k.inhouse ? '' : group(GROUPS.map(g => row({ t: g.name, v: `₹${k.rate[g.id]} / pc` })), 'Piece rates', 'Rates can be changed any time.')}
+    ${!k.inhouse && kUnpaid(id) ? `<div class="sec-h">Pay by</div>${chips('wMode', [['Bank', 'Bank'], ['UPI', 'UPI'], ['Cash', 'Cash']])}<div class="btns"><button class="btn p" data-act="payWages" data-k="${id}">${ic('wallet')}Pay wages ${inr(kUnpaid(id))}</button></div>` : ''}`,
+  };
+});
+route(/^\/p\/daily$/, () => ({
+  title: 'Daily Packing', back: ['Production', '/p'], tab: 'home', right: exportBtn('daily'),
+  note: ['Daily packing', 'Pieces packed each day, by lot and size. Packing is done from the lot screen ("Checking done — pack"); it adds to finished goods and takes packing material out.'],
+  body: ['16 Dec', '15 Dec'].map(d => { const l = DAILY.filter(x => x.date === d); return l.length ? group(l.map(x => row({ lead: thumb(x.st), ind: 64, t: `${stName(x.st)} · ${x.col}`, s: `${x.time} · ${x.lot} · ${szLine(x.sz)}`, v: `${num(szTot(x.sz))} <small>pcs</small>`, vk: 1, go: '/p/lot/' + (LOT(x.lot) ? x.lot : LOTS[5].id) })), d === TODAY ? 'Today' : 'Yesterday', `${num(l.reduce((a, x) => a + szTot(x.sz), 0))} pcs packed`) : ''; }).join('') + `<div class="btns"><button class="btn s" data-go="/p/lots">${ic('grid')}Lots ready to pack</button></div>`,
+}));
+route(/^\/p\/fg$/, () => {
+  const q = (S.fq || '').toLowerCase(), l = STYLES.filter(s => (S.fgG === 'all' || s.grp === S.fgG) && (!q || (s.label + s.id).toLowerCase().includes(q)));
+  return {
+    title: 'Finished Goods', back: ['Production', '/p'], tab: 'home', right: exportBtn('fg'),
+    note: ['Finished goods', 'Packed stock of every style from the 2026-27 price list (59 models). Shown in boxes with the pieces per box from the list. Tap a style for colour × size stock.'],
+    body: `${search('fq', 'Name or MGF code')}${chips('fgG', [['all', 'All'], ...GROUPS.map(g => [g.id, g.name])])}
+    ${group(l.map(s => row({ lead: thumb(s.id), ind: 64, t: s.label, s: `${s.id} · ${s.sizes.join('/')} · ${s.box}/box`, v: `${tl(stSig(s.id))}<br><small>${bxs(stQty(s.id), s.box)}</small>`, go: '/p/fg/' + s.id })))}`,
+  };
+});
+route(/^\/p\/fg\/([\w-]+)$/, id => {
+  const s = STY(id), cols = s.colours;
+  return {
+    title: s.label, back: ['Finished Goods', '/p/fg'], tab: 'home', large: false,
+    note: ['Style stock', 'Stock by colour and size in pieces (red = below 2 boxes). Rates are from the price list: WSP and MRP. Plan cutting straight from here, or send the photo and rate to a party on WhatsApp.'],
+    body: `<div class="stcard big">${thumb(s.id, 'xl')}<div><b>${s.id}</b><span>${s.cat}<br>${s.mat}${s.pat ? ' · ' + s.pat : ''}</span><span>WSP <b>${inr(s.wsp)}</b>${s.mrp ? ` · MRP <b>${inr(s.mrp)}</b>` : ' · MRP —'}</span></div></div>
+    <div class="sec-h">Stock in pieces</div><div class="szgrid"><table><tr><th></th>${s.sizes.map(z => `<th>${z}</th>`).join('')}<th>Total</th></tr>${cols.map(c => `<tr><td>${c}</td>${s.sizes.map(z => { const k = SK(`${id}|${c}|${z}`); return `<td class="${skuSig(k)}">${num(k.qty)}</td>`; }).join('')}<td><b>${num(s.sizes.reduce((a, z) => a + SK(`${id}|${c}|${z}`).qty, 0))}</b></td></tr>`).join('')}</table></div>
+    <div class="sec-f">${s.box} pcs per box · ${s.bundle} per bundle · ${s.pouch} · ${num(stQty(id))} pcs = ${bxs(stQty(id), s.box)}</div>
+    <div class="btns"><button class="btn p" data-go="/p/plan/new?st=${id}">${ic('clip')}Plan production</button><button class="btn w" data-act="waStyle" data-id="${id}">${ic('msg')}Send photo & rate</button></div>`,
+  };
+});
+
+/* costing lab (PIN) */
+const costList = () => ({
+  title: 'Costing Lab', back: ['Production', '/p'], tab: 'home', right: nb('lock', 'data-act="lockCost"'),
+  note: ['Costing Lab (unlocked)', 'Cost per piece of every style against its WSP — fabric, trims, karigar rate, sealing, labels, packing and overheads — with the margin. Red = margin under 15%. Locked again with the lock button or when the app closes.'],
+  body: GROUPS.map(g => { const l = STYLES.filter(s => s.grp === g.id); return l.length ? group(l.map(s => { const c = costOf(s.id); return row({ lead: thumb(s.id), ind: 64, t: s.label, s: `Cost ${inr(c.cost)} · WSP ${inr(s.wsp)}`, v: `<span style="color:var(--${c.pct < 15 ? 'r' : c.pct < 25 ? 'o' : 'g'});font-weight:600">${Math.round(c.pct)}%</span>`, go: '/p/cost/s/' + s.id }); }), g.name) : ''; }).join(''),
+});
+route(/^\/p\/cost$/, () => S.costOpen ? costList() : ({
+  title: 'Costing Lab', back: ['Production', '/p'], tab: 'home', noTabs: true, large: false,
+  note: ['Costing Lab — locked', 'Costs and margins are private, so this section has its own 4-digit PIN (any 4 digits work in this mockup).'],
+  body: `<div class="pin"><span class="ico lg c-dark">${ic('lock')}</span><h2>Costing Lab</h2><p>Enter PIN</p><div class="pdots">${'<i></i>'.repeat(4)}</div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'del'].map(k => k === '' ? '<span></span>' : `<button class="key" data-act="key" data-k="${k}">${k === 'del' ? ic('del') : k}</button>`).join('')}</div></div>`,
+}));
+route(/^\/p\/cost\/list$/, () => S.costOpen ? costList() : (setTimeout(() => nav('/p/cost'), 0), costList()));
+route(/^\/p\/cost\/s\/([\w-]+)$/, id => {
+  const s = STY(id), c = costOf(id);
+  return {
+    title: s.label, back: ['Costing Lab', '/p/cost/list'], tab: 'home', large: false,
+    note: ['Style costing', 'Cost sheet for one piece. Material rates come from raw material, stitching from the karigar rate. Change the use per piece or the overhead and the margin updates.'],
+    body: `<div class="stcard">${thumb(s.id, 'xl')}<div><b>${s.id}</b><span>${s.cat}<br>${s.mat}</span></div></div>
+    ${group(c.L.map(([t, v, sub]) => row({ t, s: sub, v: inr(v) })).concat([row({ t: '<b>Cost per piece</b>', v: `<b style="color:var(--label)">${inr(c.cost)}</b>` })]), 'Cost sheet')}
+    <div class="kv three"><div><b>${inr(s.wsp)}</b><span>WSP</span></div><div><b style="color:var(--${c.pct < 15 ? 'r' : 'g'})">${inr(c.margin)}</b><span>Margin / pc</span></div><div><b>${Math.round(c.pct)}%</b><span>Margin</span></div></div>
+    <div class="sec-f">Sample numbers — real use per piece and rates are entered once per style.</div>`,
+  };
+});
+
+/* ---------- sales ---------- */
+route(/^\/s$/, () => ({
+  title: 'Sales', back: ['Home', '/'], tab: 'home',
+  note: ['Sales', 'Parties by type, orders and season bookings, the photo catalogue to show dealers, visits with GPS and photo, beat plan, daily sales report and dispatch challans.'],
+  body: `<div class="grid">${VT.map(t => appI('/s/parties/' + t.id, t.icon, t.cls, t.name + 's')).join('')}${appI('/s/orders', 'bag', 'c-pink', 'Orders', ORDERS.filter(o => o.status === 'Pending').length)}${appI('/s/booking', 'cal', 'c-blue', 'Season Booking')}${appI('/s/cat', 'image', 'c-teal', 'Catalogue')}${appI('/s/track', 'gps', 'c-green', 'Salesman Map')}${appI('/s/beat', 'pin', 'c-yellow', 'Beat Plan')}${appI('/s/dpr', 'chart', 'c-gray', 'Daily Report')}${appI('/s/challan', 'truck', 'c-orange', 'Dispatch Challan')}</div>
+  ${group(ORDERS.filter(o => o.status === 'Pending' || o.status === 'Booked').slice(0, 4).map(orderRow), 'Latest orders')}`,
+}));
+const orderRow = o => row({ icon: o.book ? 'cal' : 'bag', cls: o.book ? 'c-blue' : 'c-pink', t: V(o.v).name, s: `${o.id} · ${o.date} · ${num(orderPcs(o.items))} pcs${o.book ? ' · for ' + o.book : ''}`, v: pill({ Pending: 'o', Booked: 'b', Packed: 'p', Dispatched: 'g', Delivered: 'g' }[o.status], o.status), go: '/s/orders/' + o.id });
+const partyRow = v => row({ lead: tl(venSig(v)), ind: 44, t: v.name, s: `${v.area} · pays in ${v.avg} days`, v: v.bal ? inrS(v.bal) : '—', go: '/s/party/' + v.id });
+route(/^\/s\/parties\/(\w+)$/, type => {
+  const t = VTt(type) || VT[0], l = PARTIES.filter(v => v.type === t.id).sort((a, b) => sigOrder[venSig(a)] - sigOrder[venSig(b)]);
+  return {
+    title: t.name + 's', back: ['Sales', '/s'], tab: 'home', right: exportBtn('party'),
+    note: ['Party list', 'Traffic light by average payment days: green up to 15, yellow 16–45, red over 45. Right side = udhari (balance due). Each type has its own rate (WSP × factor) from Me → Price lists.'],
+    body: `${search('pq', 'Search party, city or mobile')}${group(l.filter(v => !S.pq || (v.name + v.area).toLowerCase().includes(S.pq.toLowerCase())).map(partyRow), `${l.length} parties`, `${VTt(type).name} rate = WSP × ${VTt(type).k}`)}`,
+  };
+});
+route(/^\/s\/pick$/, () => ({
+  title: 'New order', back: ['Home', '/'], tab: 'home', large: false,
+  note: ['Choose party', 'Pick the party to take an order for.'],
+  body: VT.map(t => group(PARTIES.filter(v => v.type === t.id).map(v => row({ lead: tl(venSig(v)), ind: 44, t: v.name, s: v.area, go: '/s/order/' + v.id })), t.name + 's')).join(''),
+}));
+route(/^\/s\/party\/(\w+)$/, id => {
+  const v = V(id) || PARTIES[0], os = ORDERS.filter(o => o.v === id), sig = venSig(v);
+  return {
+    title: v.name, back: ['Back', '/s/parties/' + v.type], tab: 'home', large: false,
+    note: ['Party profile', 'Balance, payment habit and this season’s business. Call, WhatsApp, directions, take an order or a season booking, record a visit with GPS and photo, or receive a payment.'],
+    body: `<div class="hero" style="padding-top:12px"><span class="tl big ${sig}"><i></i><i></i><i></i></span><div><h2>${v.name}</h2><p>${VTt(v.type).name} · ${v.area} · ${v.owner}</p></div></div>
+    <div class="kv three"><div><b>${inrS(v.bal)}</b><span>Udhari</span></div><div><b>${v.avg} d</b><span>Avg. pay</span></div><div><b>${inrS(v.season)}</b><span>This season</span></div></div>
+    <div class="actions"><div data-act="call">${ic('phone')}<span>Call</span></div><div data-act="wa">${ic('msg')}<span>WhatsApp</span></div><div data-act="map">${ic('pin')}<span>Map</span></div><div data-go="/s/visit/${v.id}">${ic('gps')}<span>Visit</span></div></div>
+    <div class="btns"><button class="btn p" data-go="/s/order/${v.id}">${ic('bag')}Take order / booking</button><button class="btn s" data-go="/a/pay/new?party=${v.id}">${ic('wallet')}Receive payment</button></div>
+    ${group([row({ t: 'Mobile', v: v.phone }), row({ t: 'State', v: v.state }), row({ t: 'Salesman', v: ST(v.sm).name }), row({ t: 'Last visit', v: v.last }), row({ t: 'Next visit', v: v.next })])}
+    ${os.length ? group(os.map(orderRow), 'Orders') : ''}`,
+  };
+});
+route(/^\/s\/visit\/(\w+)$/, id => {
+  const v = V(id);
+  return {
+    title: 'Visit', back: ['Cancel', '/s/party/' + id], noTabs: true, large: false,
+    note: ['Visit check-in', 'The salesman checks in at the shop: GPS location is saved automatically with a shop photo, a note and the next visit date.'],
+    body: `<h1 class="large">${v.name}</h1><div class="map">${ic('pin')}<span>${v.area} · GPS 28.69°N 76.93°E · ±12 m</span></div>
+    <div class="btns"><button class="btn ${S.vPhoto ? 's' : 'w'}" data-act="visitPhoto">${ic('camera')}${S.vPhoto ? 'Photo added ✓' : 'Shop photo'}</button></div>
+    ${group([`<div class="row col"><textarea placeholder="Note — e.g. wants 2027 catalogue, will book in January"></textarea></div>`])}
+    <div class="sec-h">Next visit</div>${chips('vNext', [['23 Dec', '23 Dec'], ['30 Dec', '30 Dec'], ['6 Jan', '6 Jan']])}
+    <div class="btns"><button class="btn p" data-act="saveVisit" data-v="${id}">Check in</button></div>`,
+  };
+});
+route(/^\/s\/order\/(\w+)$/, id => {
+  const v = V(id), c = S.cart[id] || [], vt = v.type; S.oBook = S.oBook || 'now';
+  return {
+    title: 'Order', back: ['Cancel', '/s/party/' + id], noTabs: true, large: false,
+    note: ['Take order', 'Add styles from the photo catalogue; for each, choose colour and pieces per size (in bundles of 6, or a full box per size). Rates are the party’s type rate and can be changed per line. Choose "Now" for a ready-stock order, or a month for a season booking.'],
+    body: `<h1 class="large">${v.name}</h1><div class="sub-large">${VTt(vt).name} rate · WSP × ${VTt(vt).k}</div>
+    <div class="sec-h">Order type</div>${chips('oBook', [['now', 'Ready stock'], ['March', 'Book · March'], ['April', 'Book · April'], ['May', 'Book · May'], ['June', 'Book · June']])}
+    ${c.length ? group(c.map((it, i) => row({ lead: thumb(SK(it[0]).st), ind: 64, t: skuName(it[0]), s: `${it[1]} pcs × <a data-act="editRate" data-v="${id}" data-i="${i}" style="color:var(--tint)">${inr(lineRate(it, vt))}${it[2] != null ? ' ✎' : ''}</a>`, v: `${inr(lineRate(it, vt) * it[1])} <a data-act="rmLine" data-v="${id}" data-i="${i}" style="color:var(--r);margin-left:6px">${ic('x')}</a>` })).concat([row({ t: `<b>${num(orderPcs(c))} pcs</b>`, v: `<b style="color:var(--label)">${inr(orderTotal(c, vt))}</b>` })]), 'Items') : `<div class="empty">${ic('bag')}<br>No styles yet</div>`}
+    <div class="btns"><button class="btn s" data-act="addStyle" data-v="${id}">${ic('plus')}Add style</button>${c.length ? `<button class="btn p" data-act="saveOrder" data-v="${id}">${S.oBook === 'now' ? 'Save order' : 'Save ' + S.oBook + ' booking'}</button>` : ''}</div>`,
+  };
+});
+route(/^\/s\/orders$/, () => {
+  const l = ORDERS.filter(o => S.ordTab === 'open' ? ['Pending', 'Packed'].includes(o.status) : S.ordTab === 'book' ? o.status === 'Booked' : ['Dispatched', 'Delivered'].includes(o.status));
+  return {
+    title: 'Orders', back: ['Sales', '/s'], tab: 'home', right: exportBtn('orders'),
+    note: ['Orders', 'Ready-stock orders (open), season bookings for the coming months, and completed ones. Tap for the size breakdown, stock check, challan and bill.'],
+    body: `${seg('ordTab', [['open', 'Open'], ['book', 'Bookings'], ['done', 'Done']])}${l.length ? group(l.map(orderRow)) : `<div class="empty">No orders</div>`}`,
+  };
+});
+route(/^\/s\/orders\/([\w-]+)$/, id => {
+  const o = ORDERS.find(x => x.id === id) || ORDERS[0], v = V(o.v);
+  return {
+    title: o.id, back: ['Orders', '/s/orders'], tab: 'home', large: false, right: nb('pdf', `data-go="/doc/order/${o.id}"`),
+    note: ['Order detail', 'Each line shows the stock signal for that colour and size. Move the order along: Pending → Packed → Dispatched (makes a dispatch challan) → Delivered. A bill is made from the order in one tap.'],
+    body: `<div class="hero" style="padding-top:12px"><span class="ico md ${o.book ? 'c-blue' : 'c-pink'}">${ic(o.book ? 'cal' : 'bag')}</span><div><h2>${v.name}</h2><p>${o.date} · ${o.status}${o.book ? ' · dispatch in ' + o.book : ''}</p></div></div>
+    ${group(o.items.map(it => { const s = SK(it[0]); return row({ lead: tl(s.qty >= it[1] ? 'g' : s.qty > 0 ? 'y' : 'r'), ind: 44, t: skuName(it[0]), s: `${it[1]} pcs · ${num(s.qty)} in stock`, v: inr(lineRate(it, v.type) * it[1]) }); }).concat([row({ t: `<b>${num(orderPcs(o.items))} pcs</b>`, v: `<b style="color:var(--label)">${inr(orderTotal(o.items, v.type))}</b>` })]), 'Items')}
+    <div class="btns">${o.status === 'Pending' || o.status === 'Booked' ? `<button class="btn p" data-act="orderStatus" data-id="${o.id}" data-s="Packed">${ic('box')}Mark packed</button>` : ''}${o.status === 'Packed' ? `<button class="btn p" data-go="/s/challan/new?order=${o.id}">${ic('truck')}Make dispatch challan</button>` : ''}${o.status === 'Dispatched' ? `<button class="btn p" data-act="orderStatus" data-id="${o.id}" data-s="Delivered">${ic('check')}Delivered</button>` : ''}<button class="btn s" data-go="/a/bills/new?order=${o.id}">${ic('receipt')}Make bill</button></div>`,
+  };
+});
+route(/^\/s\/booking$/, () => {
+  const bk = ORDERS.filter(o => o.status === 'Booked' && (S.bkM === 'all' || o.book === S.bkM)), need = {};
+  bk.forEach(o => o.items.forEach(([sid, q]) => { const s = SK(sid); need[s.st] = (need[s.st] || 0) + q; }));
+  const rows = Object.entries(need).sort((a, b) => b[1] - a[1]).map(([st, q]) => { const have = stQty(st), short = Math.max(0, q - have); return row({ lead: thumb(st), ind: 64, t: stName(st), s: `Booked ${num(q)} · in stock ${num(have)}`, v: short ? `<span style="color:var(--r);font-weight:600">make ${num(short)}</span>` : pill('g', 'Ready'), go: short ? '/p/plan/new?st=' + st : '/p/fg/' + st }); });
+  return {
+    title: 'Season Booking', back: ['Sales', '/s'], tab: 'home', right: exportBtn('booking'),
+    note: ['Season booking', 'Rainwear sells in the monsoon, so dealers book in winter for dispatch from March to June. This adds up all bookings by style against stock and shows how many pieces still have to be made — tap a red one to plan it.'],
+    body: `${chips('bkM', [['all', 'All months'], ['March', 'March'], ['April', 'April'], ['May', 'May'], ['June', 'June']])}
+    <div class="kv three"><div><b>${bk.length}</b><span>Bookings</span></div><div><b>${num(bk.reduce((a, o) => a + orderPcs(o.items), 0))}</b><span>Pieces</span></div><div><b>${inrS(bk.reduce((a, o) => a + orderTotal(o.items, V(o.v).type), 0))}</b><span>Value</span></div></div>
+    ${rows.length ? group(rows, 'To make for the season') : ''}${group(bk.map(orderRow), 'Bookings')}`,
+  };
+});
+route(/^\/s\/cat$/, () => {
+  const l = STYLES.filter(s => S.cat === 'all' || s.grp === S.cat);
+  return {
+    title: 'Catalogue', back: ['Sales', '/s'], tab: 'home', right: nb('share', 'data-act="waCat"'),
+    note: ['Catalogue', 'The salesman shows styles on the phone: photo, WSP, MRP, sizes and packing from the price list. One tap sends a style’s photo and rate on WhatsApp; the share button sends the full catalogue PDF.'],
+    body: `${chips('cat', [['all', 'All'], ...GROUPS.map(g => [g.id, g.name])])}<div class="pgrid sg cat">${l.map(s => `<div class="pt" data-go="/s/cat/${s.id}">${thumb(s.id, 'lg')}<span>${s.label}</span><small>${s.id} · ${inr(s.wsp)}</small></div>`).join('')}</div>`,
+  };
+});
+route(/^\/s\/cat\/([\w-]+)$/, id => {
+  const s = STY(id);
+  return {
+    title: s.label, back: ['Catalogue', '/s/cat'], tab: 'home', large: false,
+    note: ['Style card', 'What the dealer sees: big photo, code, fabric, sizes, packing and rates. Send it on WhatsApp or take an order.'],
+    body: `<div class="bigph">${s.ph ? `<img src="assets/p/${s.ph}.webp" alt="">` : `<span style="--c:${GROUPS.find(g => g.id === s.grp).c}">${ic('shirt')}</span>`}</div>
+    ${group([row({ t: 'Model', v: s.id }), row({ t: 'Type', v: s.cat }), row({ t: 'Fabric', v: s.mat }), row({ t: 'Sizes', v: s.sizes.join(' / ') }), row({ t: 'Colours', v: s.colours.join(', ') }), row({ t: 'Packing', v: `${s.pouch} · ${s.bundle}/bundle · ${s.box}/box` }), row({ t: 'WSP', v: `<b style="color:var(--label)">${inr(s.wsp)}</b>` }), row({ t: 'MRP', v: s.mrp ? inr(s.mrp) : '—' })])}
+    <div class="btns"><button class="btn p" data-act="waStyle" data-id="${id}">${ic('msg')}Send on WhatsApp</button><button class="btn s" data-go="/p/fg/${id}">${ic('box')}See stock</button></div>`,
+  };
+});
+
+/* salesman tracking — simple map: where each salesman checked in today (from visit GPS), with today's route */
+const CITY = { Bahadurgarh: [28.69, 76.93], Delhi: [28.65, 77.23], Rohtak: [28.9, 76.6], Panipat: [29.39, 76.97], Ambala: [30.38, 76.78], Ludhiana: [30.9, 75.85], Shimla: [31.1, 77.17], Dehradun: [30.32, 78.03] };
+const TRACK = [
+  { sm: 'amit', at: '12:40 PM', stops: [['Bahadurgarh', '9:30 AM', 'v9'], ['Delhi', '11:15 AM', 'v4'], ['Delhi', '12:40 PM', 'v1']], km: 46 },
+  { sm: 'vivek', at: '1:05 PM', stops: [['Ambala', '10:10 AM', 'v11'], ['Ludhiana', '1:05 PM', 'v5']], km: 118 },
+  { sm: 'rahul', at: '11:50 AM', stops: [['Dehradun', '11:50 AM', 'v6']], km: 22 },
+];
+const mapXY = c => { const [la, lo] = CITY[c]; return [8 + (lo - 75.85) / (78.03 - 75.85) * 80, 8 + (31.1 - la) / (31.1 - 28.65) * 82]; };
+route(/^\/s\/track$/, () => {
+  const sel = S.trk || 'all', list = TRACK.filter(t => sel === 'all' || t.sm === sel);
+  const cities = Object.keys(CITY).filter(c => c !== 'Bahadurgarh').map(c => { const [x, y] = mapXY(c); return `<span class="mcity" style="left:${x}%;top:${y}%"><i></i>${c}</span>`; }).join('');
+  const routes = list.map(t => `<polyline points="${t.stops.map(s => mapXY(s[0]).join(',')).join(' ')}" stroke="${ST(t.sm).c}"/>`).join('');
+  const pins = list.map(t => { const [x, y] = mapXY(t.stops[t.stops.length - 1][0]); return `<span class="mpin" style="left:${x}%;top:${y}%;--c:${ST(t.sm).c}" data-act="set" data-k="trk" data-v="${t.sm}"><b><em>${ST(t.sm).ini}</em></b></span>`; }).join('');
+  return {
+    title: 'Salesman Map', back: ['Sales', '/s'], tab: 'home',
+    note: ['Salesman map', 'Simple tracking: no live GPS all day. Each visit check-in saves the phone’s location, so the map shows where every salesman checked in today, joined as a route, and his last place. Tap a salesman to see only his day.'],
+    body: `${chips('trk', [['all', 'All'], ...TRACK.map(t => [t.sm, ST(t.sm).name])])}
+    <div class="smap"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${routes}</svg>${cities}${pins}<span class="mhq" style="left:${mapXY('Bahadurgarh')[0]}%;top:${mapXY('Bahadurgarh')[1]}%">${ic('factory')}</span><span class="mcity hq" style="left:${mapXY('Bahadurgarh')[0]}%;top:${mapXY('Bahadurgarh')[1]}%">Factory</span></div>
+    ${list.map(t => group(t.stops.map(([c, tm, vid]) => row({ lead: `<span class="mdot" style="background:${ST(t.sm).c}"></span>`, ind: 38, t: V(vid).name, s: `${c} · checked in ${tm}`, go: '/s/party/' + vid })), `${ST(t.sm).name} · ${t.stops.length} visits · ~${t.km} km · last ${t.at}`)).join('')}`,
+  };
+});
+const BEAT_DAYS = ['16 Dec', '17 Dec', '18 Dec', '19 Dec', '21 Dec', '22 Dec', '23 Dec'];
+route(/^\/s\/beat$/, () => ({
+  title: 'Beat Plan', back: ['Sales', '/s'], tab: 'home', right: exportBtn('beat'),
+  note: ['Beat plan', 'Which party each salesman visits on which day, from the next-visit dates. Red parties are slow payers — collect on the visit.'],
+  body: BEAT_DAYS.map(d => { const l = PARTIES.filter(v => v.next === d); return l.length ? group(l.map(v => row({ lead: tl(venSig(v)), ind: 44, t: v.name, s: `${v.area} · ${ST(v.sm).name}`, v: v.bal ? inrS(v.bal) : '', go: '/s/party/' + v.id })), d === TODAY ? 'Today' : d) : ''; }).join(''),
+}));
+route(/^\/s\/dpr$/, () => {
+  S.dprD = S.dprD || TODAY; const d = DPR[S.dprD] || {};
+  return {
+    title: 'Daily Sales Report', back: ['Sales', '/s'], tab: 'home', right: exportBtn('dpr'),
+    note: ['Daily sales report (DPR)', 'Per salesman: shops visited, productive calls (orders) and order value, for any day.'],
+    body: `${chips('dprD', Object.keys(DPR).map(k => [k, k === TODAY ? 'Today' : k]))}${group(['amit', 'vivek', 'rahul'].map(id => { const b = d[id] || [0, 0, 0]; return row({ lead: `<span class="avatar sm" style="background:${ST(id).c}">${ST(id).ini}</span>`, ind: 54, t: ST(id).name, s: `${b[0]} visits · ${b[1]} orders`, v: inrS(b[2]) }); }))}`,
+  };
+});
+route(/^\/s\/challan$/, () => ({
+  title: 'Dispatch Challans', back: ['Sales', '/s'], tab: 'home', right: nb('plus', 'data-go="/s/challan/new"'),
+  note: ['Challans', 'Sales dispatch challans (goods to a party, with transport and LR number) and job-work challans (cut pieces sent to a karigar). Every challan notifies N Mishra.'],
+  body: `${group(CHALLANS.filter(c => c.type === 'sales').map(c => row({ icon: 'truck', cls: 'c-orange', t: V(c.v).name, s: `${c.id} · ${c.date} · ${c.trans} · ${c.lr}`, go: '/doc/challan/' + c.id })), 'Sales dispatch')}
+  ${group(CHALLANS.filter(c => c.type === 'job').map(c => row({ icon: 'needle', cls: 'c-purple', t: KG(c.k).name, s: `${c.id} · ${c.date} · ${c.lot}`, go: '/doc/challan/' + c.id })), 'Job work (to karigar)')}`,
+}));
+route(/^\/s\/challan\/new$/, () => {
+  if (FRESH) { S.chOrder = Q.get('order') || (ORDERS.find(o => o.status === 'Packed') || {}).id; }
+  const ready = ORDERS.filter(o => ['Packed', 'Pending'].includes(o.status)), o = ORDERS.find(x => x.id === S.chOrder);
+  return {
+    title: 'Dispatch Challan', back: ['Cancel', '/s/challan'], noTabs: true, large: false,
+    note: ['New dispatch challan', 'Made from a packed order: items come from the order, add vehicle, transport and LR number. Saving takes the pieces out of finished goods and marks the order dispatched.'],
+    body: `<h1 class="large">Dispatch challan</h1><div class="sec-h">Order</div>${group(ready.map(x => row({ lead: `<span class="radio ${x.id === S.chOrder ? 'on' : ''}"></span>`, ind: 44, t: V(x.v).name, s: `${x.id} · ${num(orderPcs(x.items))} pcs · ${x.status}`, act: 'set', data: `data-k="chOrder" data-v="${x.id}"` })))}
+    ${o ? group(o.items.map(it => row({ t: skuName(it[0]), v: `${it[1]} pcs` })), 'Items') : ''}
+    ${group([`<div class="row"><span class="lbl">Vehicle</span><input data-k="chVeh" data-quiet="1" placeholder="HR 63 C 4521"></div>`, `<div class="row"><span class="lbl">Transport</span><input data-k="chTr" data-quiet="1" placeholder="Shree Balaji Roadways"></div>`, `<div class="row"><span class="lbl">LR no.</span><input data-k="chLr" data-quiet="1" placeholder="LR 22790"></div>`, ...FIELDS['Dispatch challan'].map(([f]) => `<div class="row"><span class="lbl">${f}</span><input placeholder="Optional"></div>`)], 'Transport')}
+    <div class="btns"><button class="btn p" data-act="saveChallan">${ic('truck')}Save challan</button></div>`,
+  };
+});
+
+/* ---------- accounting ---------- */
+const billCalc = b => { const v = V(b.v), gross = orderTotal(b.items, v.type), disc = gross * (b.disc || 0) / 100, cd = (gross - disc) * (b.cd || 0) / 100, taxable = gross - disc - cd, gst = taxable * 0.05; return { gross, disc, cd, taxable, gst, total: Math.round(taxable + gst) }; };
+route(/^\/a$/, () => ({
+  title: 'Accounting', back: ['Home', '/'], tab: 'home',
+  note: ['Accounting', 'GST bills, payment receipts, udhari (money to collect), karigar wages, reports with PDF / Excel export, and one directory of every document.'],
+  body: `<div class="grid">${appI('/a/bills', 'receipt', 'c-orange', 'Bills')}${appI('/a/pay', 'wallet', 'c-green', 'Receipts')}${appI('/a/udhari', 'book', 'c-yellow', 'Udhari')}${appI('/a/wages', 'needle', 'c-purple', 'Karigar Wages')}${appI('/a/reports', 'chart', 'c-blue', 'Reports')}${appI('/docs', 'file', 'c-gray', 'Documents')}</div>
+  <div class="kv three"><div><b>${inrS(udhari())}</b><span>To collect</span></div><div><b>${inrS(PAYMENTS.reduce((a, p) => a + p.amt, 0))}</b><span>Received · Dec</span></div><div><b>${inrS(KARIGARS.reduce((a, k) => a + kUnpaid(k.id), 0))}</b><span>Wages due</span></div></div>
+  ${group(BILLS.slice(0, 3).map(billRow), 'Latest bills')}`,
+}));
+const billRow = b => row({ icon: 'receipt', cls: b.status === 'Paid' ? 'c-green' : 'c-orange', t: V(b.v).name, s: `${b.id} · ${b.date}`, v: `${inr(billCalc(b).total)}<br>${pill(b.status === 'Paid' ? 'g' : 'o', b.status)}`, go: '/doc/bill/' + encodeURIComponent(b.id) });
+route(/^\/a\/bills$/, () => ({
+  title: 'Bills', back: ['Accounting', '/a'], tab: 'home', right: nb('plus', 'data-go="/a/bills/new"'),
+  note: ['Bills', 'Tax invoices of Mangla Industries with GST, discount % and cash discount %. Made from an order in one tap.'],
+  body: `${seg('billTab', [['all', 'All'], ['Due', 'Due'], ['Paid', 'Paid']])}${group(BILLS.filter(b => S.billTab === 'all' || b.status === S.billTab).map(billRow))}`,
+}));
+route(/^\/a\/bills\/new$/, () => {
+  if (FRESH) { S.blOrder = Q.get('order') || ORDERS[1].id; S.blDisc = 0; S.blCd = 0; }
+  const o = ORDERS.find(x => x.id === S.blOrder), b = o && billCalc({ v: o.v, items: o.items, disc: +S.blDisc, cd: +S.blCd });
+  return {
+    title: 'New bill', back: ['Cancel', '/a/bills'], noTabs: true, large: false,
+    note: ['New bill', 'Pick the order; lines and rates come from it. Add trade discount % and cash discount %; GST is added (sample 5% — set per style). Saving adds the amount to the party’s udhari and opens the A4 invoice.'],
+    body: `<h1 class="large">Tax invoice</h1>${group([row({ t: 'Firm', v: 'Mangla Industries' }), `<div class="row"><span class="lbl">Order</span><select onchange="S.blOrder=this.value;refresh()">${ORDERS.map(x => `<option value="${x.id}" ${x.id === S.blOrder ? 'selected' : ''}>${x.id} · ${V(x.v).name}</option>`).join('')}</select></div>`])}
+    ${o ? group(o.items.map(it => row({ t: skuName(it[0]), s: `${it[1]} pcs × ${inr(lineRate(it, V(o.v).type))}`, v: inr(lineRate(it, V(o.v).type) * it[1]) })), 'Items') : ''}
+    ${group([`<div class="row"><span class="lbl">Discount</span><input type="number" data-k="blDisc" value="${S.blDisc}"><span style="color:var(--l2)">%</span></div>`, `<div class="row"><span class="lbl">Cash disc.</span><input type="number" data-k="blCd" value="${S.blCd}"><span style="color:var(--l2)">%</span></div>`, row({ t: 'Taxable', v: inr(b.taxable) }), row({ t: 'GST 5%', v: inr(b.gst) }), row({ t: '<b>Total</b>', v: `<b style="color:var(--label)">${inr(b.total)}</b>` })])}
+    <div class="btns"><button class="btn p" data-act="saveBill">Save bill</button></div>`,
+  };
+});
+route(/^\/a\/pay$/, () => ({
+  title: 'Receipts', back: ['Accounting', '/a'], tab: 'home', right: nb('plus', 'data-go="/a/pay/new"'),
+  note: ['Payment receipts', 'Money received from parties by cash, UPI, cheque or bank. Each makes a receipt PDF to share.'],
+  body: group(PAYMENTS.map(p => row({ icon: 'wallet', cls: 'c-green', t: V(p.v).name, s: `${p.id} · ${p.date} · ${p.mode}`, v: inr(p.amt), go: '/doc/receipt/' + p.id }))),
+}));
+route(/^\/a\/pay\/new$/, () => {
+  if (FRESH) { S.payV = Q.get('party') || 'v1'; S.payAmt = ''; S.payMode = 'UPI'; S.payRef = ''; }
+  const v = V(S.payV);
+  return {
+    title: 'Receive payment', back: ['Cancel', '/a/pay'], noTabs: true, large: false,
+    note: ['Receive payment', 'Party, amount, mode (cash, UPI, cheque, bank) and reference. Saving reduces the party’s udhari and opens the receipt.'],
+    body: `<h1 class="large">Payment</h1>${group([`<div class="row"><span class="lbl">Party</span><select onchange="S.payV=this.value;refresh()">${PARTIES.map(x => `<option value="${x.id}" ${x.id === S.payV ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>`, row({ t: 'Udhari', v: inr(v.bal) }), `<div class="row"><span class="lbl">Amount</span><span style="color:var(--l2)">₹</span><input type="number" data-k="payAmt" data-quiet="1" placeholder="0" value="${S.payAmt}"></div>`])}
+    <div class="sec-h">Mode</div>${chips('payMode', [['Cash', 'Cash'], ['UPI', 'UPI'], ['Cheque', 'Cheque'], ['Bank', 'Bank']])}
+    ${group([`<div class="row"><span class="lbl">Reference</span><input data-k="payRef" data-quiet="1" placeholder="UTR / cheque no."></div>`])}
+    <div class="btns"><button class="btn p" data-act="savePay">Save payment</button></div>`,
+  };
+});
+route(/^\/a\/udhari$/, () => {
+  const l = PARTIES.filter(v => v.bal > 0).sort((a, b) => b.avg - a.avg);
+  return {
+    title: 'Udhari', back: ['Accounting', '/a'], tab: 'home', right: exportBtn('udhari'),
+    note: ['Udhari', 'Every party with money due, slowest payers first. No automatic reminders go to parties; the team calls them.'],
+    body: `<div class="kv two"><div><b>${inrS(udhari())}</b><span>Total due</span></div><div><b style="color:var(--r)">${inrS(l.filter(v => venSig(v) === 'r').reduce((a, v) => a + v.bal, 0))}</b><span>Over 45 days</span></div></div>${group(l.map(partyRow))}`,
+  };
+});
+route(/^\/a\/wages$/, () => ({
+  title: 'Karigar Wages', back: ['Accounting', '/a'], tab: 'home', right: exportBtn('wages'),
+  note: ['Karigar wages', 'Wages due per stitching unit (pieces returned × piece rate) and past payments with slips.'],
+  body: `${group(KARIGARS.filter(k => !k.inhouse).map(k => row({ icon: 'needle', cls: 'c-purple', t: k.name, s: `${num(kUnpaidPcs(k.id))} pcs unpaid · last paid ${k.paid || '—'}`, v: inr(kUnpaid(k.id)), go: '/p/karigar/' + k.id })), 'Due')}
+  ${group(WAGES.map(w => row({ icon: 'wallet', cls: 'c-green', t: KG(w.k).name, s: `${w.id} · ${w.date} · ${num(w.pcs)} pcs · ${w.mode}`, v: inr(w.amt), go: '/doc/wages/' + w.id })), 'Paid')}`,
+}));
+route(/^\/a\/reports$/, () => ({
+  title: 'Reports', back: ['Accounting', '/a'], tab: 'home',
+  note: ['Reports & export', 'Every register as PDF or Excel with the Mangla logo, date and time.'],
+  body: group([['sales', 'Sales register', 'chart'], ['gst', 'GST summary', 'receipt'], ['payments', 'Payment register', 'wallet'], ['udhari', 'Udhari list', 'book'], ['fg', 'Finished goods stock', 'box'], ['raw', 'Raw material stock', 'layers'], ['booking', 'Season booking', 'cal'], ['wages', 'Karigar wages', 'needle'], ['party', 'Party list', 'users']].map(([k, t, i]) => row({ icon: i, cls: 'c-blue', t, go: '/doc/report/' + k }))),
+}));
+const DOCK = {
+  bills: ['Bills', 'receipt', 'c-orange', () => BILLS.map(b => ({ t: V(b.v).name, s: `${b.id} · ${b.date}`, v: inr(billCalc(b).total), go: '/doc/bill/' + encodeURIComponent(b.id) }))],
+  rcpt: ['Payment Receipts', 'wallet', 'c-green', () => PAYMENTS.map(p => ({ t: V(p.v).name, s: `${p.id} · ${p.date} · ${p.mode}`, v: inr(p.amt), go: '/doc/receipt/' + p.id }))],
+  order: ['Orders & Bookings', 'bag', 'c-pink', () => ORDERS.map(o => ({ t: V(o.v).name, s: `${o.id} · ${o.date}`, v: inr(orderTotal(o.items, V(o.v).type)), go: '/doc/order/' + o.id }))],
+  dc: ['Dispatch Challans', 'truck', 'c-teal', () => CHALLANS.filter(c => c.type === 'sales').map(c => ({ t: V(c.v).name, s: `${c.id} · ${c.date}`, v: '', go: '/doc/challan/' + c.id }))],
+  jw: ['Job-work Challans', 'needle', 'c-purple', () => CHALLANS.filter(c => c.type === 'job').map(c => ({ t: KG(c.k).name, s: `${c.id} · ${c.date} · ${c.lot}`, v: '', go: '/doc/challan/' + c.id }))],
+  lot: ['Lot Cards', 'scissors', 'c-red', () => LOTS.map(l => ({ t: `${stName(l.st)} · ${l.col}`, s: `${l.id} · ${l.cut}`, v: `${lotQty(l)} pcs`, go: '/doc/lot/' + l.id }))],
+  po: ['Purchase Orders', 'file', 'c-brown', () => POS.map(p => ({ t: p.sup.split(',')[0], s: `${p.id} · ${p.date} · ${p.status}`, v: '', go: '/doc/po/' + p.id }))],
+  wg: ['Wage Slips', 'wallet', 'c-indigo', () => WAGES.map(w => ({ t: KG(w.k).name, s: `${w.id} · ${w.date}`, v: inr(w.amt), go: '/doc/wages/' + w.id }))],
+};
+const docRow = (x, k) => row({ icon: DOCK[k][1], cls: DOCK[k][2], t: x.t, s: x.s, v: x.v, go: x.go });
+route(/^\/docs$/, () => {
+  const q = (S.dq || '').toLowerCase().trim(), hits = q ? Object.keys(DOCK).flatMap(k => DOCK[k][3]().filter(x => (x.t + ' ' + x.s).toLowerCase().includes(q)).map(x => docRow(x, k))) : [];
+  return {
+    title: 'Documents', back: ['Back', '/a'], tab: 'home',
+    note: ['Documents', 'One directory of everything made in the app — bills, receipts, orders, dispatch and job-work challans, lot cards, POs and wage slips — saved on the server, so nothing is lost when a phone is lost or a staff member leaves.'],
+    body: `${search('dq', 'Search party, bill no., challan, lot…')}${q ? (hits.length ? group(hits, hits.length + ' found') : `<div class="empty">Nothing found</div>`) : group(Object.keys(DOCK).map(k => row({ icon: DOCK[k][1], cls: DOCK[k][2], t: DOCK[k][0], v: DOCK[k][3]().length, go: '/docs/' + k })), 'Folders', 'Saved on the server')}`,
+  };
+});
+route(/^\/docs\/(\w+)$/, k => { const D = DOCK[k] || DOCK.bills; return { title: D[0], back: ['Documents', '/docs'], tab: 'home', note: ['Documents · ' + D[0], 'Newest first. Tap to open the PDF and share it.'], body: group(D[3]().map(x => docRow(x, k))) }; });
+
+/* ---------- digital ---------- */
+route(/^\/d$/, () => ({
+  title: 'Digital', back: ['Home', '/'], tab: 'home',
+  note: ['Digital', 'Social media calendar, requests from Mishra ji to the digital team, and pending agency bills (shoots, prints, ads).'],
+  body: `<div class="grid">${appI('/d/cal', 'cal', 'c-red', 'SMM Calendar')}${appI('/d/req', 'bulb', 'c-yellow', 'Owner Requests', REQUESTS.filter(r => r.st !== 'Done').length)}${appI('/d/bills', 'file', 'c-blue', 'Agency Bills', AGENCY.filter(a => a.st === 'Pending').length)}</div>
+  ${group(POSTS.filter(p => p.d >= 16 && p.d <= 22).map(p => row({ lead: `<span class="dot" style="background:${PLAT[p.p]};width:10px;height:10px"></span>`, ind: 38, t: p.t, s: `${p.d} Dec · ${{ IG: 'Instagram', YT: 'YouTube', FB: 'Facebook' }[p.p]}`, v: pill(p.st === 'Approved' ? 'g' : p.st === 'Draft' ? 'o' : 'b', p.st) })), 'This week')}`,
+}));
+route(/^\/d\/cal$/, () => {
+  const cells = ['<div></div>'];
+  for (let d = 1; d <= 31; d++) { const ps = POSTS.filter(p => p.d === d); cells.push(`<div class="cd ${d === 16 ? 'today' : ''} ${d === S.calDay ? 'sel' : ''} ${d < 16 ? 'past' : ''}" data-act="set" data-k="calDay" data-v="${d}"><span>${d}</span><em>${ps.slice(0, 3).map(p => `<i style="background:${PLAT[p.p]}"></i>`).join('')}</em></div>`); }
+  const sel = POSTS.filter(p => p.d === S.calDay);
+  return {
+    title: 'December', back: ['Digital', '/d'], tab: 'home', right: nb('plus', 'data-act="newPost"'),
+    note: ['SMM calendar', 'Month view with a dot per post (pink Instagram, red YouTube, blue Facebook). Tap a day for its posts; + adds one. Idea → Draft → Approved → Posted.'],
+    body: `<div class="calh">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span>${d}</span>`).join('')}</div><div class="cal">${cells.join('')}</div>${sel.length ? group(sel.map(p => row({ lead: `<span class="dot" style="background:${PLAT[p.p]};width:10px;height:10px"></span>`, ind: 38, t: p.t, s: { IG: 'Instagram', YT: 'YouTube', FB: 'Facebook' }[p.p], v: pill(p.st === 'Posted' ? 'g' : p.st === 'Approved' ? 'b' : 'o', p.st) })), S.calDay + ' December') : `<div class="empty">Nothing on ${S.calDay} Dec</div>`}`,
+  };
+});
+route(/^\/d\/req$/, () => ({
+  title: 'Owner Requests', back: ['Digital', '/d'], tab: 'home', right: nb('plus', 'data-act="newReq"'),
+  note: ['Owner requests', 'Mishra ji asks the digital team for a post, reel or catalogue share; Kajal gets a notification and moves it along.'],
+  body: group(REQUESTS.map(r => row({ icon: 'bulb', cls: 'c-yellow', t: r.t, s: `${r.date} · ${ST(r.who).name}`, v: pill(r.st === 'Done' ? 'g' : r.st === 'In progress' ? 'b' : 'o', r.st) }))),
+}));
+route(/^\/d\/bills$/, () => ({
+  title: 'Agency Bills', back: ['Digital', '/d'], tab: 'home',
+  note: ['Agency bills', 'Bills from the agency, photographers, printers and ads — mark paid when done.'],
+  body: `${seg('agTab', [['Pending', 'Pending'], ['Paid', 'Paid']])}${group(AGENCY.filter(a => a.st === S.agTab).map(a => row({ icon: 'file', cls: 'c-blue', t: a.who, s: `${a.t} · due ${a.due}`, v: `${inr(a.amt)}${a.st === 'Pending' ? `<br><a data-act="agPaid" data-id="${a.id}" style="color:var(--tint);font-size:14px">Mark paid</a>` : ''}` })))}`,
+}));
+
+/* ---------- everyone ---------- */
+route(/^\/tasks$/, () => {
+  const l = TASKS.filter(t => S.taskTab === 'mine' ? t.who === ME : t.who !== ME);
+  return {
+    title: 'Tasks', tab: 'tasks', right: nb('plus', 'data-go="/tasks/new"'),
+    note: ['Tasks', 'Your tasks and the team’s. Every new task sends a notification to that person. Tick to finish.'],
+    body: `${seg('taskTab', [['mine', 'Mine'], ['team', 'Team']])}${group(l.filter(t => !t.done).map(t => `<div class="row"><span class="check ${t.done ? 'on' : ''}" data-act="doneTask" data-id="${t.id}">${ic('check')}</span><div class="t">${t.t}<small>${t.due} · ${t.mod} · ${S.taskTab === 'mine' ? 'from ' + ST(t.by).name : ST(t.who).name}</small></div></div>`))}${group(l.filter(t => t.done).map(t => `<div class="row done"><span class="check on" data-act="doneTask" data-id="${t.id}">${ic('check')}</span><div class="t">${t.t}<small>${t.due}</small></div></div>`), 'Done')}`,
+  };
+});
+route(/^\/tasks\/new$/, () => {
+  if (FRESH) { S.who = firstStaff(); S.td = 'Today'; S.tm = 'Production'; }
+  return {
+    title: 'New task', back: ['Cancel', '/tasks'], noTabs: true, large: false,
+    note: ['New task', 'Write the task, choose the person, section and day. He gets a push notification.'],
+    body: `<h1 class="large">New task</h1>${group([`<div class="row col"><textarea id="task-t" placeholder="e.g. Collect LOT-2416 from Ravi Tailors"></textarea></div>`])}
+    <div class="sec-h">Give to</div><div class="people">${STAFF.filter(s => s.id !== ME && s.st !== 'Left').map(s => personBtn(s, S.who)).join('')}</div>
+    <div class="sec-h">Section</div>${chips('tm', ['Production', 'Sales', 'Accounting', 'Digital'].map(m => [m, m]))}<div class="sec-h">When</div>${chips('td', [['Today', 'Today'], ['Tomorrow', 'Tomorrow'], ['Fri 18 Dec', 'Fri 18 Dec']])}
+    <div class="btns"><button class="btn p" data-act="saveTask">Give task</button></div>`,
+  };
+});
+route(/^\/alerts$/, () => ({
+  title: 'Alerts', tab: 'alerts',
+  note: ['Alerts', 'Push notifications collected in one place — low stock, approvals, new bookings, pieces back from karigars, payments, digital work.'],
+  body: ['Today', 'Yesterday'].map(d => group(ALERTS.filter(a => a.day === d).map(a => row({ icon: a.icon, cls: { r: 'c-red', o: 'c-orange', b: 'c-blue', g: 'c-green', p: 'c-purple' }[a.c], t: a.t, s: a.s, v: `<small>${a.time}</small>`, go: a.go })), d)).join(''),
+}));
+route(/^\/me$/, () => ({
+  title: 'Me', tab: 'me',
+  note: ['Me & settings', 'Profile photo, users and their access, styles and price list, party-type rates, custom fields, firm details and sign out.'],
+  body: `<div class="mecard" data-act="photo">${meAv('lg')}<div><b>N Mishra</b><span>Owner · Mangla Industries</span></div></div>
+  ${group([row({ icon: 'users', cls: 'c-blue', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'shirt', cls: 'c-indigo', t: 'Styles & price list', v: STYLES.length, go: '/me/styles' }), row({ icon: 'tag', cls: 'c-orange', t: 'Party-type rates', go: '/me/prices' }), row({ icon: 'sliders', cls: 'c-gray', t: 'Custom fields', go: '/me/fields' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', go: '/me/company' })])}
+  ${group([row({ icon: 'out', cls: 'c-red', t: 'Sign out', act: 'signout' })])}`,
+}));
+route(/^\/me\/users$/, () => ({
+  title: 'Users', back: ['Me', '/me'], tab: 'me',
+  note: ['Users & access', 'Every staff login. For now every user sees every section (role limits come later). Tap one for login ID, password and "Staff left".'],
+  body: group(STAFF.map(s => row({ lead: `<span class="avatar sm" style="background:${s.c}">${s.ini}</span>`, ind: 54, t: s.name, s: `${s.role}${s.st === 'Left' ? ' · left' : ''}`, go: '/me/users/' + s.id }))),
+}));
+route(/^\/me\/users\/(\w+)$/, id => {
+  const u = ST(id);
+  return {
+    title: u.name, back: ['Users', '/me/users'], tab: 'me', large: false,
+    note: ['User', 'Login ID and password kept by the company, section access, and "Staff left" which signs the phone out and keeps all data.'],
+    body: `<div class="mecard"><span class="avatar lg" style="background:${u.c}">${u.ini}</span><div><b>${u.name}</b><span>${u.role}</span></div></div>
+    ${group([row({ t: 'User ID', v: u.login }), row({ t: 'Password', v: u.pw }), row({ t: 'Status', v: u.st })], 'Login')}
+    ${group(ALL.map(m => `<div class="row"><div class="t">${m}</div><span class="sw ${u.access.includes(m) ? 'on' : ''}" data-act="tog" data-uid="${u.id}" data-m="${m}"></span></div>`), 'Access')}
+    ${id !== ME && u.st !== 'Left' ? `<div class="btns"><button class="btn w red" data-act="staffLeft" data-id="${u.id}">${ic('out')}Staff left</button></div>` : ''}`,
+  };
+});
+route(/^\/me\/styles$/, () => ({
+  title: 'Styles', back: ['Me', '/me'], tab: 'me',
+  note: ['Styles & price list', 'All 59 models from the owner’s Price List 2026-27 with code, fabric, sizes, packing, WSP and MRP. Anyone can add or edit a style for now.'],
+  body: GROUPS.map(g => group(STYLES.filter(s => s.grp === g.id).map(s => row({ lead: thumb(s.id), ind: 64, t: s.label, s: `${s.id} · ${s.sizes.join('/')} · ${s.box}/box`, v: `${inr(s.wsp)}<br><small>${s.mrp ? 'MRP ' + inr(s.mrp) : 'MRP —'}</small>`, go: '/s/cat/' + s.id })), g.name)).join(''),
+}));
+route(/^\/me\/prices$/, () => ({
+  title: 'Party-type rates', back: ['Me', '/me'], tab: 'me',
+  note: ['Party-type rates', 'Each party type pays WSP × a factor (sample numbers). A line rate can still be changed on any order.'],
+  body: group(VT.map(t => row({ icon: t.icon, cls: t.cls, t: t.name, s: `e.g. Boss MGF-114 → ${inr(Math.round(STY('MGF-114').wsp * t.k))}`, v: `WSP × ${t.k}` })), '', 'Price list 2026-27 · WSP from the owner’s sheet'),
+}));
+route(/^\/me\/fields$/, () => ({
+  title: 'Custom fields', back: ['Me', '/me'], tab: 'me',
+  note: ['Custom fields', 'Add your own fields anywhere — e.g. roll number on fabric, plies on a cutting lot, e-way bill on a challan.'],
+  body: Object.keys(FIELDS).map(k => group(FIELDS[k].map(([n, t]) => row({ t: n, v: t })).concat([`<div class="row center" data-act="addField" data-area="${k}">${ic('plusc')} Add field</div>`]), k)).join(''),
+}));
+route(/^\/me\/company$/, () => ({
+  title: 'Firm details', back: ['Me', '/me'], tab: 'me',
+  note: ['Firm details', 'Printed on every bill, challan and PDF. GSTIN and bank details to be added when received.'],
+  body: `<div class="card" style="text-align:center"><img src="assets/logo-stack.png" alt="MANGLA" style="width:78%"></div>${group(Object.entries({ Name: FIRMS[0].name, Address: FIRMS[0].addr, Phone: FIRMS[0].phone, GSTIN: FIRMS[0].gst, Bank: FIRMS[0].bank, 'Bill prefix': FIRMS[0].prefix }).map(([k, v]) => row({ t: k, v: `<span style="white-space:normal">${v}</span>` })))}`,
+}));
+
+/* ---------- PDF documents ---------- */
+route(/^\/doc\/(\w+)\/(.+)$/, (kind, rawId) => {
+  const id = decodeURIComponent(rawId);
+  let title = '', meta = [], head = [], rows = [], tot = null, back = ['Back', '/'], extra = '';
+  const line = (it, type) => [skuName(it[0]), it[1], inr(lineRate(it, type)), inr(lineRate(it, type) * it[1])];
+  if (kind === 'bill') {
+    const b = BILLS.find(x => x.id === id) || BILLS[0], v = V(b.v), c = billCalc(b); title = 'TAX INVOICE'; back = ['Bills', '/a/bills'];
+    meta = [['Bill no.', b.id], ['Date', b.date + ' 2026'], ['Bill to', v.name], ['Place', v.area]]; head = ['Item', 'Pcs', 'Rate', 'Amount'];
+    rows = b.items.map(it => line(it, v.type)); rows.push(['Taxable value' + (b.disc ? ` (after ${b.disc}% disc.)` : '') + (b.cd ? ` (CD ${b.cd}%)` : ''), '', '', inr(c.taxable)], ['CGST 2.5%', '', '', inr(c.gst / 2)], ['SGST 2.5%', '', '', inr(c.gst / 2)]);
+    tot = ['Total', orderPcs(b.items), '', inr(c.total)];
+  } else if (kind === 'order') {
+    const o = ORDERS.find(x => x.id === id) || ORDERS[0], v = V(o.v); title = o.book ? 'SEASON BOOKING' : 'ORDER'; back = ['Order', '/s/orders/' + o.id];
+    meta = [['Order', o.id], ['Date', o.date], ['Party', v.name], [o.book ? 'Dispatch' : 'Status', o.book || o.status]]; head = ['Item', 'Pcs', 'Rate', 'Amount']; rows = o.items.map(it => line(it, v.type)); tot = ['Total', orderPcs(o.items), '', inr(orderTotal(o.items, v.type))];
+  } else if (kind === 'challan') {
+    const c = CHALLANS.find(x => x.id === id) || CHALLANS[0]; back = ['Challans', '/s/challan'];
+    if (c.type === 'job') { const l = LOT(c.lot) || LOTS[1]; title = 'JOB WORK CHALLAN'; meta = [['Challan', c.id], ['Date', `${c.date}, ${c.time}`], ['To', KG(c.k).name], ['Lot', l.id]]; head = ['Cut pieces', 'Size', 'Pcs']; rows = Object.entries(l.sz).map(([k, q]) => [`${stName(l.st)} · ${l.col}`, k, q]); tot = ['Total', '', lotQty(l)]; extra = `<div class="sec-f">Pieces are sent for stitching only and remain the property of Mangla Industries.</div>`; }
+    else { title = 'DELIVERY CHALLAN'; meta = [['Challan', c.id], ['Date', `${c.date}, ${c.time}`], ['Party', V(c.v).name], ['Vehicle', c.vehicle], ['Transport', c.trans], ['LR no.', c.lr]]; head = ['Item', 'Pcs', 'Boxes']; rows = c.items.map(([sid, q]) => [skuName(sid), q, bxs(q, STY(SK(sid).st).box)]); tot = ['Total', c.items.reduce((a, x) => a + x[1], 0), '']; }
+  } else if (kind === 'po') {
+    const p = POS.find(x => x.id === id) || POS[0]; title = 'PURCHASE ORDER'; back = ['PO', '/p/po/' + p.id];
+    meta = [['PO', p.id], ['Date', p.date], ['Supplier', p.sup], ['Deliver by', p.del]]; head = ['Item', 'Quantity']; rows = p.items.map(([rid, q]) => [RW(rid).name, `${num(q)} ${RW(rid).unit}`]);
+  } else if (kind === 'receipt') {
+    const p = PAYMENTS.find(x => x.id === id) || PAYMENTS[0]; title = 'PAYMENT RECEIPT'; back = ['Receipts', '/a/pay'];
+    meta = [['Receipt', p.id], ['Date', p.date], ['From', V(p.v).name], ['Mode', p.mode]]; head = ['Particulars', 'Amount']; rows = [['Received with thanks' + (p.ref ? ' · ' + p.ref : ''), inr(p.amt)]]; tot = ['Total', inr(p.amt)];
+  } else if (kind === 'wages' || kind === 'wagesk') {
+    const w = kind === 'wages' ? (WAGES.find(x => x.id === id) || WAGES[0]) : null, k = KG(w ? w.k : id); title = w ? 'WAGE PAYMENT SLIP' : 'KARIGAR HISAAB'; back = ['Karigar', '/p/karigar/' + k.id];
+    const ls = LOTS.filter(l => l.k === k.id && l.back);
+    meta = [['To', k.name], ['Date', w ? w.date : TODAY], ['Slip', w ? w.id : '—'], ['Mode', w ? w.mode : '—']]; head = ['Lot', 'Style', 'Pcs', 'Rate', 'Amount'];
+    rows = w ? [['Pieces stitched (see lots)', '', num(w.pcs), '', inr(w.amt)]] : ls.map(l => [l.id, stName(l.st), l.back, '₹' + k.rate[STY(l.st).grp], inr(l.back * (k.rate[STY(l.st).grp] || 0))]);
+    tot = ['Total', '', w ? num(w.pcs) : num(kUnpaidPcs(k.id)), '', inr(w ? w.amt : kUnpaid(k.id))];
+  } else if (kind === 'lot') {
+    const l = LOT(id) || LOTS[0]; title = 'LOT CARD · JOB CARD'; back = ['Lot', '/p/lot/' + l.id];
+    meta = [['Lot', l.id], ['Cut on', l.cut], ['Style', `${STY(l.st).id} ${stName(l.st)}`], ['Colour', l.col], ['Fabric', `${num(l.fab)} m`], ['Karigar', l.k ? KG(l.k).name : '—']]; head = ['Size', 'Pcs cut']; rows = Object.entries(l.sz); tot = ['Total', lotQty(l)];
+  } else {
+    const R = {
+      sales: ['SALES REGISTER', ['#', 'Bill', 'Party', 'Amount'], BILLS.map((b, i) => [i + 1, b.id, V(b.v).name, inr(billCalc(b).total)])],
+      gst: ['GST SUMMARY', ['#', 'Bill', 'Taxable', 'GST'], BILLS.map((b, i) => [i + 1, b.id, inr(billCalc(b).taxable), inr(billCalc(b).gst)])],
+      payments: ['PAYMENT REGISTER', ['#', 'Receipt', 'Party', 'Amount'], PAYMENTS.map((p, i) => [i + 1, p.id, V(p.v).name, inr(p.amt)])],
+      udhari: ['UDHARI LIST', ['#', 'Party', 'Days', 'Due'], PARTIES.filter(v => v.bal).map((v, i) => [i + 1, v.name, v.avg, inr(v.bal)])],
+      fg: ['FINISHED GOODS STOCK', ['#', 'Code', 'Style', 'Pcs'], STYLES.map((s, i) => [i + 1, s.id, s.label, num(stQty(s.id))])],
+      raw: ['RAW MATERIAL STOCK', ['#', 'Item', 'Min', 'Stock'], RAW.map((r, i) => [i + 1, r.name, num(r.min), `${num(r.qty)} ${r.unit}`])],
+      low: ['LOW STOCK', ['#', 'Item', 'Stock'], RAW.filter(r => rawSig(r) === 'r').map((r, i) => [i + 1, r.name, `${num(r.qty)} ${r.unit}`])],
+      booking: ['SEASON BOOKING', ['#', 'Order', 'Party', 'Month', 'Pcs'], ORDERS.filter(o => o.book).map((o, i) => [i + 1, o.id, V(o.v).name, o.book, num(orderPcs(o.items))])],
+      orders: ['ORDER REGISTER', ['#', 'Order', 'Party', 'Status'], ORDERS.map((o, i) => [i + 1, o.id, V(o.v).name, o.status])],
+      wages: ['KARIGAR WAGES', ['#', 'Unit', 'Unpaid pcs', 'Due'], KARIGARS.filter(k => !k.inhouse).map((k, i) => [i + 1, k.name, num(kUnpaidPcs(k.id)), inr(kUnpaid(k.id))])],
+      party: ['PARTY LIST', ['#', 'Party', 'Type', 'Balance'], PARTIES.map((v, i) => [i + 1, v.name, VTt(v.type).name, inr(v.bal)])],
+      beat: ['BEAT PLAN', ['#', 'Date', 'Party', 'Salesman'], BEAT_DAYS.flatMap(d => PARTIES.filter(v => v.next === d).map(v => [d, v.name, ST(v.sm).name])).map((x, i) => [i + 1, ...x])],
+      dpr: ['DAILY SALES REPORT', ['#', 'Salesman', 'Visits', 'Orders', 'Value'], ['amit', 'vivek', 'rahul'].map((s, i) => { const b = (DPR[S.dprD || TODAY] || {})[s] || [0, 0, 0]; return [i + 1, ST(s).name, b[0], b[1], inr(b[2])]; })],
+      daily: ['DAILY PACKING', ['#', 'Lot', 'Style', 'Pcs'], DAILY.map((d, i) => [i + 1, d.lot, stName(d.st), szTot(d.sz)])],
+    }[id] || ['REPORT', ['#'], []];
+    title = R[0]; head = R[1]; rows = R[2]; meta = [['Report', R[0].charAt(0) + R[0].slice(1).toLowerCase()], ['Period', 'December 2026']]; back = ['Reports', '/a/reports'];
+  }
+  const f = FIRMS[0];
+  return {
+    title: kind === 'report' ? 'Report' : id, back, noTabs: true, large: false,
+    note: ['PDF preview', 'Every document carries the MANGLA logo, firm address and phone, date and time, and is saved on the server (see Documents). Share on WhatsApp, save or print. A4 portrait.'],
+    body: `<div class="paper"><div class="ph mg"><img src="assets/logo-stack.png" alt="MANGLA"><div class="co"><b>${f.name}</b>${f.addr}<br>${f.phone} · GSTIN ${f.gst}</div></div>
+    <h4>${title}</h4><div class="meta">${meta.map(([k, v]) => `<div><span>${k}</span>${v}</div>`).join('')}</div>
+    <table><tr>${head.map((h, i) => `<th class="${i === head.length - 1 ? 'r' : ''}">${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i === r.length - 1 ? 'r' : ''}">${c}</td>`).join('')}</tr>`).join('')}${tot ? `<tr class="tot">${tot.map((c, i) => `<td class="${i === tot.length - 1 ? 'r' : ''}">${c}</td>`).join('')}</tr>` : ''}</table>
+    ${extra}<div class="foot"><span>Generated by mangla1 · 16 Dec 2026, 10:42 AM · saved on server</span><span class="sign">Authorised sign</span></div></div><div style="height:90px"></div>`,
+    float: `<div class="toolbar"><button data-act="pdfSave">${ic('pdf')}PDF</button><button data-act="waDoc">${ic('msg')}WhatsApp</button><button class="p" data-act="share" data-t="${esc(title)}">${ic('share')}Share</button></div>`,
+  };
+});
+
+/* ================= chrome: tab bar, index, notes ================= */
+function updateBadges() {
+  const a = $('#tb-alerts'), t = $('#tb-tasks');
+  if (a) { const n = ALERTS.filter(x => x.day === 'Today').length; a.textContent = n; a.style.display = n ? '' : 'none'; }
+  if (t) { const n = TASKS.filter(x => x.who === ME && !x.done).length; t.textContent = n; t.style.display = n ? '' : 'none'; }
+}
+$('#tabbar').innerHTML = [['home', 'home', 'Home', '/'], ['tasks', 'tasks', 'Tasks', '/tasks'], ['alerts', 'bell', 'Alerts', '/alerts'], ['me', 'user', 'Me', '/me']].map(([k, i, l, g]) => `<div class="tab" data-tab="${k}" data-go="${g}">${ic(i)}${l}${k === 'alerts' ? '<span class="tbadge" id="tb-alerts"></span>' : k === 'tasks' ? '<span class="tbadge" id="tb-tasks"></span>' : ''}</div>`).join('');
+updateBadges();
+const INDEX = [
+  ['Start', [['Sign in', '/login'], ['Home', '/'], ['Low stock', '/low']]],
+  ['Production', [['Production', '/p'], ['Raw material', '/p/raw'], ['Raw material item', '/p/raw/zip'], ['Purchase orders', '/p/po'], ['PO approval', '/p/po/PO-0144'], ['New PO', '/p/po/new?item=dty'], ['Production plan', '/p/plan'], ['New plan', '/p/plan/new'], ['Cutting (new lot)', '/p/cut/new'], ['Lots', '/p/lots'], ['Lot tracker', '/p/lot/LOT-2417'], ['Karigar job work', '/p/karigar'], ['Karigar profile', '/p/karigar/k1'], ['Daily packing', '/p/daily'], ['Finished goods', '/p/fg'], ['Style stock', '/p/fg/MGF-141'], ['Costing Lab (PIN)', '/p/cost']]],
+  ['Sales', [['Sales', '/s'], ['Distributors', '/s/parties/dist'], ['Party profile', '/s/party/v1'], ['Visit check-in', '/s/visit/v5'], ['Take order', '/s/order/v4'], ['Orders', '/s/orders'], ['Order detail', '/s/orders/SO-2206'], ['Season booking', '/s/booking'], ['Catalogue', '/s/cat'], ['Style card', '/s/cat/MGF-114'], ['Salesman map', '/s/track'], ['Beat plan', '/s/beat'], ['Daily sales report', '/s/dpr'], ['Challans', '/s/challan'], ['New dispatch challan', '/s/challan/new?order=SO-2204']]],
+  ['Accounting', [['Accounting', '/a'], ['Bills', '/a/bills'], ['New bill', '/a/bills/new?order=SO-2206'], ['Bill PDF', '/doc/bill/MI%2F26-27%2F0386'], ['Receipts', '/a/pay'], ['Receive payment', '/a/pay/new?party=v2'], ['Udhari', '/a/udhari'], ['Karigar wages', '/a/wages'], ['Reports', '/a/reports'], ['Documents', '/docs']]],
+  ['Digital', [['Digital', '/d'], ['SMM calendar', '/d/cal'], ['Owner requests', '/d/req'], ['Agency bills', '/d/bills']]],
+  ['Everyone', [['Tasks', '/tasks'], ['New task', '/tasks/new'], ['Alerts', '/alerts'], ['Me & settings', '/me'], ['Users & access', '/me/users'], ['User login', '/me/users/amit'], ['Styles & price list', '/me/styles'], ['Party-type rates', '/me/prices'], ['Custom fields', '/me/fields'], ['Firm details', '/me/company']]],
+];
+$('#index').innerHTML = INDEX.map(([h, l]) => `<h4>${h}</h4>${l.map(([t, g]) => `<a data-go="${g}" data-path="${g}">${t}</a>`).join('')}`).join('') + `<p class="hint">Tip: click inside the phone like a real app. Back arrows, tabs and buttons all work.</p>`;
+document.body.classList.add('theme-a');
+function setNotes(s, p) {
+  const [t, b] = s.note || [s.title || 'Screen', ''];
+  $('#n-title').textContent = t; $('#n-body').innerHTML = `<p>${b}</p>`; $('#mininote').innerHTML = `<b>${t}</b><br>${b}`;
+  const full = location.hash.slice(1) || '/';
+  $$('#index a').forEach(a => a.classList.toggle('on', a.dataset.path === full || (a.dataset.path === p && !$$('#index a').some(x => x.dataset.path === full))));
+  document.title = `mangla1 — ${t}`;
+}
+function fit() {
+  const d = $('#device'), w = $('#devwrap');
+  if (innerWidth <= 600) { d.style.transform = ''; w.style.width = ''; w.style.height = ''; return; }
+  const sc = Math.min(1, (innerHeight - 48) / 874);
+  d.style.transform = `scale(${sc})`; w.style.width = 415 * sc + 'px'; w.style.height = 874 * sc + 'px';
+}
+addEventListener('resize', fit); fit();
+go();

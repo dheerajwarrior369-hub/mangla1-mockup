@@ -80,3 +80,4 @@ body{background:#E6EBF2}
 .langsw div{flex:1;text-align:center;padding:8px 0;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;color:var(--label)}
 .langsw div.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 html[lang=hi] body{font-family:-apple-system,"Kohinoor Devanagari","Noto Sans Devanagari",system-ui,sans-serif}
+.tbar{display:block;height:6px;border-radius:3px;background:var(--fill);margin:5px 0 4px;overflow:hidden}.tbar i{display:block;height:100%;border-radius:3px}

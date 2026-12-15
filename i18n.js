@@ -70,10 +70,10 @@ const HI = {
   'Sales register': 'सेल्स रजिस्टर', 'GST summary': 'GST सारांश', 'Payment register': 'पेमेंट रजिस्टर', 'Udhari list': 'उधारी लिस्ट', 'Finished goods stock': 'तैयार माल स्टॉक',
   'Raw material stock': 'कच्चा माल स्टॉक', 'Season booking': 'सीज़न बुकिंग', 'Karigar wages': 'कारीगर मज़दूरी', 'Party list': 'पार्टी लिस्ट',
   /* digital, everyone */
-  'SMM Calendar': 'सोशल मीडिया कैलेंडर', 'Owner Requests': 'मालिक की माँग', 'Agency Bills': 'एजेंसी बिल', 'This week': 'इस हफ़्ते', 'Mark paid': 'चुकाया मार्क करें',
+  'SMM Calendar': 'सोशल मीडिया कैलेंडर', 'CEO Requests': 'CEO की माँग', 'CEO requests': 'CEO की माँग', 'Agency Bills': 'एजेंसी बिल', 'This week': 'इस हफ़्ते', 'Mark paid': 'चुकाया मार्क करें',
   'Mine': 'मेरे', 'Team': 'टीम', 'New task': 'नया काम', 'Give to': 'किसे दें', 'Section': 'सेक्शन',
   'Users & access': 'यूज़र और एक्सेस', 'Styles & price list': 'स्टाइल और रेट लिस्ट', 'Party-type rates': 'पार्टी के हिसाब से रेट', 'Custom fields': 'अपने फ़ील्ड',
-  'Firm details': 'फ़र्म की जानकारी', 'Sign out': 'साइन आउट', 'Language': 'भाषा', 'Owner · Mangla Industries': 'मालिक · मंगला इंडस्ट्रीज़', 'Upload photo': 'फ़ोटो लगाएँ', 'Change photo': 'फ़ोटो बदलें',
+  'Firm details': 'फ़र्म की जानकारी', 'Sign out': 'साइन आउट', 'Language': 'भाषा', 'CEO · Mangla Industries': 'CEO · मंगला इंडस्ट्रीज़', 'Upload photo': 'फ़ोटो लगाएँ', 'Change photo': 'फ़ोटो बदलें',
   'Login': 'लॉगिन', 'User ID': 'यूज़र ID', 'Password': 'पासवर्ड', 'Status': 'स्थिति', 'Access': 'एक्सेस', 'Staff left': 'स्टाफ़ छोड़ गया', 'Sign in': 'साइन इन', 'Staff app': 'स्टाफ़ ऐप',
   'Add field': 'फ़ील्ड जोड़ें', 'Name': 'नाम', 'Address': 'पता', 'Phone': 'फ़ोन',
   /* common */
@@ -82,6 +82,10 @@ const HI = {
   'parties': 'पार्टियाँ', 'Pieces back from Imran': 'इमरान से पीस वापस',
   'today': 'आज', 'sizes': 'साइज़', 'unpaid': 'बाकी', 'paid': 'चुकाया', 'orders': 'ऑर्डर', 'bill': 'बिल', 'rate': 'रेट', 'due': 'बाकी', 'catalogue': 'कैटलॉग', 'booking': 'बुकिंग',
   'fabric': 'कपड़ा', 'back': 'वापस', 'out': 'गए', 'rejected': 'रिजेक्ट', 'In-house': 'इन-हाउस', 'Phone call': 'फ़ोन कॉल', 'Facebook ad': 'Facebook ऐड', 'Trade fair': 'ट्रेड फ़ेयर',
+  'Send reminders': 'रिमाइंडर भेजें', 'parties over 45 days': 'पार्टी 45 दिन से ज़्यादा', 'Send payment reminder': 'पेमेंट रिमाइंडर भेजें', 'Reminder sent today ✓': 'आज रिमाइंडर भेजा ✓', 'Payment reminder': 'पेमेंट रिमाइंडर', 'Send on WhatsApp': 'WhatsApp पर भेजें', 'Reminders sent today': 'आज रिमाइंडर भेजे', 'reminded': 'रिमाइंडर',
+  'Send rate list': 'रेट लिस्ट भेजें', 'Rate lists to send': 'भेजने के लिए रेट लिस्ट', 'rate list': 'रेट लिस्ट', 'Send which rate list?': 'कौन सी रेट लिस्ट भेजें?', 'rates': 'रेट',
+  'December target': 'दिसंबर का टारगेट', 'incentive': 'इंसेंटिव', 'Quality': 'क्वालिटी', 'Rejects at checking': 'चेकिंग में रिजेक्ट', 'rejects': 'रिजेक्ट', 'Last 3 months': 'पिछले 3 महीने', 'good work': 'अच्छा काम', 'give fewer lots / talk to unit': 'कम लॉट दें / बात करें',
+  'Incentive = 1% of order value (sample).': 'इंसेंटिव = ऑर्डर का 1% (सैंपल)', 'Pieces with them now.': 'अभी उनके पास पीस', 'Incentive': 'इंसेंटिव',
   'March': 'मार्च', 'April': 'अप्रैल', 'May': 'मई', 'June': 'जून', 'December': 'दिसंबर', 'Users': 'यूज़र', 'Gents': 'जेंट्स', 'Ladies': 'लेडीज़', 'Kids': 'किड्स', 'Coats': 'कोट', 'Pants': 'पैंट',
 };
 const HI_KEYS = Object.keys(HI).sort((a, b) => b.length - a.length);

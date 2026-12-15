@@ -1,5 +1,5 @@
 /* mangla1 mockup — sample data.
-   Styles, model numbers, materials, sizes, packing, WSP and MRP come from the owner's Price List 2026-27 (styles.js).
+   Styles, model numbers, materials, sizes, packing, WSP and MRP come from the company's Price List 2026-27 (styles.js).
    Everything else (stock, parties, karigars, raw material, costs) is made-up sample data for the mockup. */
 'use strict';
 
@@ -87,7 +87,7 @@ const USE = {
 
 const ALL = ['Production', 'Sales', 'Accounting', 'Digital', 'Costing Lab'];
 const STAFF = [
-  { id: 'nm', name: 'N Mishra', role: 'Owner', ini: 'NM', c: '#0B6FB8', access: ALL, login: '90506 66063', pw: 'mg@4471', st: 'Active' },
+  { id: 'nm', name: 'N Mishra', role: 'CEO', ini: 'NM', c: '#0B6FB8', access: ALL, login: '90506 66063', pw: 'mg@4471', st: 'Active' },
   { id: 'rakesh', name: 'Rakesh', role: 'Production manager', ini: 'RK', c: '#34C759', access: ALL, login: '90506 61120', pw: 'mg@5520', st: 'Active' },
   { id: 'salim', name: 'Salim', role: 'Cutting master', ini: 'SM', c: '#FF9500', access: ALL, login: '90506 61257', pw: 'mg@5939', st: 'Active' },
   { id: 'sonu', name: 'Sonu', role: 'Store keeper', ini: 'SN', c: '#5856D6', access: ALL, login: '90506 61394', pw: 'mg@6358', st: 'Active' },
@@ -101,10 +101,10 @@ const STAFF = [
 
 /* job-work stitching units (karigar / thekedar) — paid per piece */
 let KARIGARS = [
-  { id: 'k1', name: 'Imran Stitching Unit', who: 'Imran Bhai', area: 'Bahadurgarh', machines: 14, phone: '+91 98120 44871', rate: { gents: 42, ladies: 46, kids: 26, coat: 34, pants: 14 }, paid: '12 Dec' },
-  { id: 'k2', name: 'Ravi Tailors', who: 'Ravi Kumar', area: 'Mundka', machines: 9, phone: '+91 98990 21456', rate: { gents: 40, ladies: 44, kids: 25, coat: 32, pants: 13 }, paid: '12 Dec' },
-  { id: 'k3', name: 'Sabir Garments', who: 'Sabir Ali', area: 'Tikri Kalan', machines: 6, phone: '+91 97284 66310', rate: { gents: 41, ladies: 45, kids: 25, coat: 33, pants: 14 }, paid: '5 Dec' },
-  { id: 'k4', name: 'In-house line', who: 'Rakesh (supervisor)', area: 'Factory', machines: 18, phone: '+91 90506 61120', rate: { gents: 0, ladies: 0, kids: 0, coat: 0, pants: 0 }, paid: '', inhouse: true },
+  { id: 'k1', rej: 1.8, name: 'Imran Stitching Unit', who: 'Imran Bhai', area: 'Bahadurgarh', machines: 14, phone: '+91 98120 44871', rate: { gents: 42, ladies: 46, kids: 26, coat: 34, pants: 14 }, paid: '12 Dec' },
+  { id: 'k2', rej: 3.6, name: 'Ravi Tailors', who: 'Ravi Kumar', area: 'Mundka', machines: 9, phone: '+91 98990 21456', rate: { gents: 40, ladies: 44, kids: 25, coat: 32, pants: 13 }, paid: '12 Dec' },
+  { id: 'k3', rej: 2.4, name: 'Sabir Garments', who: 'Sabir Ali', area: 'Tikri Kalan', machines: 6, phone: '+91 97284 66310', rate: { gents: 41, ladies: 45, kids: 25, coat: 33, pants: 14 }, paid: '5 Dec' },
+  { id: 'k4', rej: 1.2, name: 'In-house line', who: 'Rakesh (supervisor)', area: 'Factory', machines: 18, phone: '+91 90506 61120', rate: { gents: 0, ladies: 0, kids: 0, coat: 0, pants: 0 }, paid: '', inhouse: true },
 ];
 
 /* lots: cut → stitching (karigar) → sealing & checking → packed */
@@ -259,6 +259,7 @@ let FIELDS = {
 };
 
 /* daily sales report — calls, productive calls, order value per salesman (sample) */
+const TARGET = { amit: [1500000, 1240000], vivek: [1200000, 610000], rahul: [1000000, 420000] };   /* December: target, achieved */
 const DPR = {
   '16 Dec': { amit: [8, 5, 444000], vivek: [6, 3, 96000], rahul: [5, 2, 61000] },
   '15 Dec': { amit: [10, 6, 128000], vivek: [7, 4, 152000], rahul: [6, 3, 88000] },

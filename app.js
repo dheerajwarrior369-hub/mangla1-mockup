@@ -304,7 +304,7 @@ route(/^\/login$/, () => ({
   body: `<div class="login"><img class="mlogo" src="assets/logo-stack.png" alt="MANGLA Industries"><p>Staff app</p>
   <div class="langsw notr" style="width:100%;margin:22px 0 0"><div class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</div><div class="${LANG === 'hi' ? 'on' : ''}" data-act="lang" data-l="hi">हिंदी</div></div>
   <div class="sec-h" style="width:100%;margin-top:18px">Sign in</div>
-  ${group([`<div class="row"><span class="lbl">User ID</span><input value="90506 66063" inputmode="tel"></div>`, `<div class="row"><span class="lbl">Password</span><input type="password" value="mg@4471"></div>`])}
+  ${group([`<div class="row"><span class="lbl">User ID</span><input value="90506 66063" inputmode="tel"></div>`, `<div class="row"><span class="lbl">Password</span><input type="password" value="${window.NATIVE ? '' : 'mg@4471'}" placeholder="Password"></div>`])}
   <div class="sec-f" style="width:100%">ID and password are given by Mangla Industries. Forgot? Ask Mishra ji.</div>
   <div class="btns"><button class="btn p" data-act="login">Sign in</button><button class="btn w" data-act="bio">${ic('faceid')}Use ${BIO}</button></div></div>`,
 }));

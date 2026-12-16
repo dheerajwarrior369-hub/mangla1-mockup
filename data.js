@@ -269,7 +269,7 @@ const PHOTOS = {};
 
 /* leads (LMS) — new dealers / buyers before they become a party */
 const LSTAGES = [['new', 'New'], ['talk', 'Contacted'], ['cat', 'Catalogue sent'], ['sample', 'Sample sent'], ['nego', 'Rate talk'], ['won', 'Won'], ['lost', 'Lost']];
-const LSRC = ['IndiaMART', 'Facebook ad', 'Instagram', 'WhatsApp', 'Phone call', 'Reference', 'Trade fair'];
+const LSRC = ['App', 'IndiaMART', 'Facebook ad', 'Instagram', 'WhatsApp', 'Phone call', 'Reference', 'Trade fair'];
 let LEADS = [
   { id: 'L-118', name: 'Patna Rainwear Agency', who2: 'Sunil Prasad', city: 'Patna', state: 'Bihar', phone: '+91 94311 20877', src: 'IndiaMART', type: 'dist', need: 'Wants distributorship for Bihar · 4,000 pcs first season', val: 1800000, stage: 'nego', sm: 'rahul', next: '16 Dec', log: [['12 Dec', 'Enquiry on IndiaMART'], ['12 Dec', 'Call — interested in gents suits'], ['13 Dec', 'Catalogue sent on WhatsApp'], ['15 Dec', 'Asked 6% below distributor rate']] },
   { id: 'L-117', name: 'Kolkata Rain House', who2: 'Arup Sen', city: 'Kolkata', state: 'West Bengal', phone: '+91 98300 44120', src: 'Facebook ad', type: 'whole', need: 'Ladies coats and kids suits', val: 450000, stage: 'sample', sm: 'amit', next: '18 Dec', log: [['9 Dec', 'Lead from Facebook ad'], ['10 Dec', 'Catalogue sent'], ['14 Dec', 'Sample sent: MGF-161, MGF-163 · LR 22790']] },
@@ -289,3 +289,26 @@ const LOCS = (() => { const m = n => Date.now() - n * 6e4, P = (la, lo, ago, v) 
     vivek: { live: false, pts: [P(30.3782, 76.7767, 200, 'v11'), P(30.6500, 76.4200, 140), P(30.9010, 75.8573, 70, 'v5')] },
     rahul: { live: true, pts: [P(30.3165, 78.0322, 95, 'v6'), P(30.3255, 78.0436, 6)] },
   }; })();
+
+/* attendance + salary — workers without the app (paid by the day or month); staff salary is set in the app (SALDEF = sample) */
+let WORKERS = [
+  { id: 'w1', name: 'Ramesh', role: 'Helper · packing', pay: 'day', rate: 450 },
+  { id: 'w2', name: 'Sunita', role: 'Thread cutting', pay: 'day', rate: 420 },
+  { id: 'w3', name: 'Babloo', role: 'Loading', pay: 'day', rate: 500 },
+  { id: 'w4', name: 'Mohan Singh', role: 'Guard', pay: 'month', rate: 12000 },
+];
+let ADV = [];
+let SALPAY = [];
+/* sample attendance: last month and this month till today (today: half the people marked) */
+const ATT = (() => {
+  const ids = ['rakesh', 'salim', 'sonu', 'deepak', 'amit', 'vivek', 'rahul', 'neelam', 'kajal', 'w1', 'w2', 'w3', 'w4'], o = {}, t = new Date(); t.setHours(12, 0, 0, 0);
+  const k = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  for (let d = new Date(t.getFullYear(), t.getMonth() - 1, 1, 12); d <= t; d.setDate(d.getDate() + 1)) {
+    if (d.getDay() === 0) continue;
+    const day = {}, n = d.getDate() + d.getMonth() * 31, isT = d.toDateString() === t.toDateString();
+    ids.forEach((id, i) => { if (isT && i % 2) return; day[id] = (n * 7 + i * 5) % 29 === 0 ? 'A' : (n * 3 + i * 11) % 31 === 0 ? 'H' : 'P'; });
+    o[k(d)] = day;
+  }
+  const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], m = k(t).slice(0, 7); if (t.getDate() > 3) { ADV.push({ id: 'AD-012', p: 'amit', m, amt: 3000, d: `3 ${MN[t.getMonth()]}` }); ADV.push({ id: 'AD-013', p: 'w1', m, amt: 1000, d: `${Math.min(10, t.getDate())} ${MN[t.getMonth()]}` }); }
+  return o;
+})();

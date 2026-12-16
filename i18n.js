@@ -4,6 +4,23 @@
 'use strict';
 let LANG = localStorage.getItem('mangla1.lang') || 'en';
 const HI = {
+  /* 1.2 — attendance, salary, store */
+  'Colour and size you want, where to send…': 'कौन सा रंग और साइज़ चाहिए, कहाँ भेजें…', 'Colours, sizes, boxes, need by…': 'रंग, साइज़, कितने डिब्बे, कब तक चाहिए…', 'What do you need? Style, quantity, colour…': 'क्या चाहिए? स्टाइल, मात्रा, रंग…',
+  'Mangla will call to confirm the address. The sample reaches you in 3–5 days.': 'मंगला पता पक्का करने के लिए कॉल करेगा। सैंपल 3–5 दिन में पहुँचेगा।', 'Mangla will call you within one working day.': 'मंगला एक कामकाजी दिन में आपको कॉल करेगा।',
+  '10-digit mobile': '10 अंकों का मोबाइल', 'Shop / company name': 'दुकान / कंपनी का नाम', 'e.g. 5 boxes': 'जैसे 5 डिब्बे', 'Photos, colours, bulk orders': 'फ़ोटो, रंग, बड़े ऑर्डर', 'Search: rain suit, ladies coat, kids…': 'खोजें: रेन सूट, लेडीज़ कोट, किड्स…',
+  'Workers don’t need the app — only their attendance and pay are kept.': 'वर्कर को ऐप की ज़रूरत नहीं — सिर्फ़ हाज़िरी और पेमेंट रखी जाती है।', 'Taken off from this month’s salary.': 'इस महीने की सैलरी से कटेगा।',
+  'Attendance': 'हाज़िरी', 'Attendance & salary': 'हाज़िरी और सैलरी', 'Salary': 'सैलरी', 'Staff Salary': 'स्टाफ सैलरी', 'Staff salary': 'स्टाफ सैलरी', 'Present': 'हाज़िर', 'Present today': 'आज हाज़िर', 'present': 'हाज़िर',
+  'Absent': 'गैरहाज़िर', 'absent': 'गैरहाज़िर', 'Half day': 'आधा दिन', 'half day': 'आधा दिन', 'half': 'आधा', 'Not marked': 'नहीं लगी', 'Mark all present': 'सबकी हाज़िरी लगाएं', 'marked present': 'की हाज़िरी लगी',
+  'Sunday holiday': 'रविवार छुट्टी', 'Workers': 'वर्कर', 'Worker': 'वर्कर', 'Add worker': 'वर्कर जोड़ें', 'Remove worker': 'वर्कर हटाएं', 'Staff': 'स्टाफ', 'daily wage': 'रोज़ की दिहाड़ी', 'Daily wage': 'रोज़ की दिहाड़ी', 'monthly': 'महीने की सैलरी', 'Monthly': 'महीने की सैलरी', 'Monthly salary': 'महीने की सैलरी',
+  'Paid days': 'पेमेंट वाले दिन', 'paid days': 'पेमेंट वाले दिन', 'Advance': 'एडवांस', 'advance': 'एडवांस', 'Advances': 'एडवांस', 'Advance taken': 'लिया हुआ एडवांस', 'Give advance': 'एडवांस दें', 'Advance saved': 'एडवांस सेव हुआ',
+  'To pay': 'देना है', 'Mark paid': 'पेमेंट हो गया', 'Salary paid': 'सैलरी दे दी', 'Salary slip': 'सैलरी स्लिप', 'Salary Slips': 'सैलरी स्लिप', 'Paid': 'दे दिया', 'Due': 'बाकी', 'Paid by': 'कैसे दिया', 'so far': 'अब तक', 'Salary for': 'सैलरी', 'Yesterday': 'कल', 'Today': 'आज',
+  'Work': 'काम', 'Name': 'नाम', 'Amount ₹': 'रकम ₹', 'Worker added': 'वर्कर जोड़ा गया', 'Removed': 'हटा दिया',
+  'Welcome': 'स्वागत', 'Store': 'स्टोर', 'Enter the store': 'स्टोर में जाएं', 'For Mangla team': 'मंगला टीम के लिए', 'Select · get a sample · place order': 'चुनें · सैंपल मंगाएं · ऑर्डर दें',
+  'Select': 'चुनें', 'Pick a style': 'स्टाइल चुनें', 'Get sample': 'सैंपल मंगाएं', 'Get a sample': 'सैंपल मंगाएं', 'Check it in hand': 'हाथ में देखें', 'Place order': 'ऑर्डर दें', 'We make & send': 'हम बनाकर भेजेंगे',
+  'Send sample request': 'सैंपल के लिए भेजें', 'Send order': 'ऑर्डर भेजें', 'Send enquiry': 'पूछताछ भेजें', 'I am a': 'मैं हूँ', 'Shop': 'दुकान', 'Dealer': 'डीलर', 'Company': 'कंपनी', 'Firm': 'फर्म', 'Your name': 'आपका नाम', 'Mobile': 'मोबाइल', 'City': 'शहर', 'Quantity': 'मात्रा',
+  'Your sample': 'आपका सैंपल', 'What you need': 'क्या चाहिए', 'Talk to us': 'हमसे बात करें', 'Call Mangla': 'मंगला को कॉल करें', 'WhatsApp us': 'WhatsApp करें', 'Need something else?': 'कुछ और चाहिए?', 'Tell us what you need': 'बताइए क्या चाहिए',
+  'Sample request sent': 'सैंपल की रिक्वेस्ट भेज दी', 'Order sent': 'ऑर्डर भेज दिया', 'Enquiry sent': 'पूछताछ भेज दी', 'See more styles': 'और स्टाइल देखें', 'Minimum order': 'कम से कम ऑर्डर', 'Sample': 'सैंपल', 'Sizes': 'साइज़', 'Colours': 'रंग', 'Packing': 'पैकिंग', 'Fabric': 'कपड़ा',
+  'Enter your name': 'अपना नाम लिखें', 'Enter a 10-digit mobile': '10 अंकों का मोबाइल लिखें', 'Sample request from app': 'ऐप से सैंपल रिक्वेस्ट', 'New order from app': 'ऐप से नया ऑर्डर', 'New enquiry from app': 'ऐप से नई पूछताछ',
   /* 1.1 — EHN refinements + live map */
   'Live Map': 'लाइव मैप', 'live': 'लाइव', 'visit': 'विज़िट', 'Live': 'लाइव', 'Last seen': 'आखिरी बार', 'min ago': 'मिनट पहले', 'just now': 'अभी', 'visits': 'विज़िट', 'km today': 'km आज',
   'Share live location': 'लाइव लोकेशन शेयर करें', 'Sharing my live location': 'मेरी लाइव लोकेशन शेयर हो रही है', 'This phone': 'यह फ़ोन', 'Start': 'शुरू', 'Stop': 'बंद',

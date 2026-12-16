@@ -111,8 +111,8 @@ const ACT = {
   waDoc: () => hud('Opening WhatsApp<br><small style="font-weight:400;color:var(--l2)">PDF attached</small>', 'msg'),
   pdfSave: () => hud('PDF saved', 'pdf'),
   call: () => hud('Calling…', 'phone'), wa: () => hud('Opening WhatsApp', 'msg'), map: () => hud('Opening Maps', 'pin'),
-  signout: () => nav('/login'),
-  login: () => { nav('/'); setTimeout(() => hud('Welcome back'), 450); },
+  signout: () => { if (GEO || localStorage.getItem('mangla1.live')) stopLive(); localStorage.removeItem('mangla1.in'); nav('/login'); },
+  login: () => { localStorage.setItem('mangla1.in', '1'); nav('/'); setTimeout(() => hud('Welcome back'), 450); },
   bio: () => ACT.login(),
   person: a => { $$('.person', a.parentNode).forEach(p => p.classList.remove('on')); a.classList.add('on'); S[a.dataset.k || 'who'] = a.dataset.id; },
   tog: a => { a.classList.toggle('on'); const { uid, m } = a.dataset; if (uid) { const u = ST(uid); u.access = a.classList.contains('on') ? [...new Set([...u.access, m])] : u.access.filter(x => x !== m); } },
@@ -324,7 +324,17 @@ const QUICK = [['scissors', 'Cutting', '/p/cut/new'], ['needle', 'Karigar', '/p/
 const quickHTML = () => `<div class="quick g3">${QUICK.map(([i, l, g]) => `<div class="qa" data-go="${g}"><span>${ic(i)}</span><span>${l}</span></div>`).join('')}</div>`;
 
 route(/^\/login$/, () => ({
-  noNav: true, noTabs: true, cls: 'white', title: 'Sign in',
+  noNav: true, noTabs: true, cls: 'white', title: 'Welcome',
+  note: ['Start', 'The first screen has two doors. Shops, dealers and companies tap “Enter the store”: select a style, get a sample, place the order — no account, no prices. The Mangla team taps “Sign in”.'],
+  body: `<div class="welcome"><img class="mlogo" src="assets/logo-stack.png" alt="MANGLA Industries"><p>Rainwear · Bahadurgarh</p>
+  <div class="wpics">${['58', '01', '57'].map(x => `<span><img src="assets/p/${x}.webp" alt=""></span>`).join('')}</div>
+  ${STEPS3('w')}
+  <div class="wbtns"><div class="wbtn p" data-go="/shop"><span class="wic">${ic('bag')}</span><div><b>Enter the store</b><small>Select · get a sample · place order</small></div>${ic('chevR', 'chev')}</div>
+  <div class="wbtn" data-go="/signin"><span class="wic">${ic('lock')}</span><div><b>Sign in</b><small>For Mangla team</small></div>${ic('chevR', 'chev')}</div></div>
+  <div class="langsw notr" style="width:100%;margin:16px 0 0"><div class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</div><div class="${LANG === 'hi' ? 'on' : ''}" data-act="lang" data-l="hi">हिंदी</div></div></div>`,
+}));
+route(/^\/signin$/, () => ({
+  noTabs: true, cls: 'white', title: 'Sign in', back: ['Welcome', '/login'], large: false,
   note: ['Sign in', 'Staff sign in with the user ID and password the company gives them (N Mishra keeps these under Me → Users). After the first time, Face ID or fingerprint opens the app. When someone leaves, the CEO signs his phone out from his own phone.'],
   body: `<div class="login"><img class="mlogo" src="assets/logo-stack.png" alt="MANGLA Industries"><p>Staff app</p>
   <div class="langsw notr" style="width:100%;margin:22px 0 0"><div class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</div><div class="${LANG === 'hi' ? 'on' : ''}" data-act="lang" data-l="hi">हिंदी</div></div>
@@ -341,7 +351,7 @@ route(/^\/$/, () => {
     note: ['Home', 'Opens on a rain photo with the MG logo and your photo. Below: what needs action today — low stock (raw material and finished goods), purchase orders to approve, open orders, pieces lying with karigars, and udhari. Then the four sections and quick shortcuts. Every number opens the same list.'],
     body: `<div class="hero-photo" data-go="/p/fg"><img src="assets/hero.jpg" alt="MANGLA rain suit"><div class="hp-top"><span class="plate"><img src="assets/icon.png" alt="MG"></span><span data-go="/me">${meAv()}</span></div><div class="hp-cap">Barish ka Asli Sathi</div></div>
     <div class="home-h"><div class="date">${LDAY[TD().getDay()]}, ${TD().getDate()} ${LMON[TD().getMonth()]}</div><h1>${greet()}, Mishra ji</h1></div>
-    <div class="hs">${att('r', 'alert', lowCount(), 'Low stock', '/low')}${att('o', 'clock', POS.filter(p => p.status === 'Awaiting approval').length, 'To approve', '/p/po')}${att('b', 'bag', ORDERS.filter(o => ['Pending', 'Packed', 'Booked'].includes(o.status)).length, 'Open orders', '/s/orders')}${att('p', 'needle', num(atKarigar()), 'With karigar', '/p/karigar')}${att('y', 'book', inrS(udhari()), 'Udhari', '/a/udhari')}</div>
+    <div class="hs">${att('r', 'alert', lowCount(), 'Low stock', '/low')}${att('o', 'clock', POS.filter(p => p.status === 'Awaiting approval').length, 'To approve', '/p/po')}${att('b', 'bag', ORDERS.filter(o => ['Pending', 'Packed', 'Booked'].includes(o.status)).length, 'Open orders', '/s/orders')}${att('p', 'needle', num(atKarigar()), 'With karigar', '/p/karigar')}${att('y', 'book', inrS(udhari()), 'Udhari', '/a/udhari')}${att('g', 'users', `${attCount(dkey(TD())).P + attCount(dkey(TD())).H}/${attCount(dkey(TD())).all}`, 'Present today', '/att')}</div>
     <div class="mods">${MODS.map(m => `<div class="mod" data-go="${m.go}"><span class="ico md ${m.cls}">${ic(m.icon)}</span><div><b>${m.name}</b><small>${m.sub()}</small></div></div>`).join('')}</div>
     <div class="sec-h2">Quick</div>${quickHTML()}`,
   };
@@ -731,7 +741,7 @@ Object.assign(ACT, {
   liveOff: () => { stopLive(); refresh(); hud('Stopped sharing', 'gps'); },
   mapAll: () => { S.trk = 'all'; refresh(); },
 });
-if (localStorage.getItem('mangla1.live')) setTimeout(startLive, 1500);   /* keep sharing after the app restarts */
+if (localStorage.getItem('mangla1.live') && (!window.NATIVE || localStorage.getItem('mangla1.in'))) setTimeout(startLive, 1500);   /* keep sharing after the app restarts */
 route(/^\/s\/track$/, () => {
   const sel = S.trk || 'all', team = SALES_TEAM(), live = team.filter(isLive).length;
   setTimeout(drawMap, 30);
@@ -784,7 +794,7 @@ route(/^\/s\/challan\/new$/, () => {
 const LS = k => LSTAGES.find(x => x[0] === k) || LSTAGES[0];
 const leadDue = l => l.next && isDate(l.next) && dkDate(l.next) <= TD() && !['won', 'lost'].includes(l.stage);
 const leadLate = l => l.next && isDate(l.next) && dkDate(l.next) < TD(-0.5) && !['won', 'lost'].includes(l.stage);
-const leadRow = l => row({ icon: 'spark', cls: l.stage === 'won' ? 'c-green' : l.stage === 'lost' ? 'c-gray' : leadLate(l) ? 'c-red' : 'c-teal', t: l.name, s: `${l.city} · ${l.src} · ${ST(l.sm).name}${l.next && !['won', 'lost'].includes(l.stage) ? ` · follow-up ${l.next === TODAY ? 'today' : l.next}` : ''}`, v: `${pill(l.stage === 'won' ? 'g' : l.stage === 'lost' ? 'r' : l.stage === 'nego' ? 'o' : 'b', LS(l.stage)[1])}<br><small>${inrS(l.val)}</small>`, go: '/s/lead/' + l.id });
+const leadRow = l => row({ icon: 'spark', cls: l.stage === 'won' ? 'c-green' : l.stage === 'lost' ? 'c-gray' : leadLate(l) ? 'c-red' : 'c-teal', t: l.name, s: `${l.city} · ${l.src} · ${ST(l.sm).name}${l.next && !['won', 'lost'].includes(l.stage) ? ` · follow-up ${l.next === TODAY ? 'today' : l.next}` : ''}`, v: `${pill(l.stage === 'won' ? 'g' : l.stage === 'lost' ? 'r' : l.stage === 'nego' ? 'o' : 'b', LS(l.stage)[1])}<br><small>${l.val ? inrS(l.val) : l.kind === 'sample' ? 'Sample' : l.kind === 'order' ? 'Order' : '—'}</small>`, go: '/s/lead/' + l.id });
 route(/^\/s\/leads$/, () => {
   S.ldSt = S.ldSt || 'open';
   const open = LEADS.filter(l => !['won', 'lost'].includes(l.stage)), due = open.filter(leadDue);
@@ -869,8 +879,8 @@ Object.assign(ACT, {
 const billCalc = b => { const v = V(b.v), gross = orderTotal(b.items, v.type), disc = gross * (b.disc || 0) / 100, cd = (gross - disc) * (b.cd || 0) / 100, taxable = gross - disc - cd, gst = taxable * 0.05; return { gross, disc, cd, taxable, gst, total: Math.round(taxable + gst) }; };
 route(/^\/a$/, () => ({
   title: 'Accounting', back: ['Home', '/'], tab: 'home',
-  note: ['Accounting', 'GST bills, payment receipts, udhari (money to collect), karigar wages, reports with PDF / Excel export, and one directory of every document.'],
-  body: `<div class="grid">${appI('/a/bills', 'receipt', 'c-orange', 'Bills')}${appI('/a/pay', 'wallet', 'c-green', 'Receipts')}${appI('/a/udhari', 'book', 'c-yellow', 'Udhari')}${appI('/a/wages', 'needle', 'c-purple', 'Karigar Wages')}${appI('/a/reports', 'chart', 'c-blue', 'Reports')}${appI('/docs', 'file', 'c-gray', 'Documents')}</div>
+  note: ['Accounting', 'GST bills, payment receipts, udhari (money to collect), karigar wages, staff attendance and salary, reports with PDF / Excel export, and one directory of every document.'],
+  body: `<div class="grid">${appI('/a/bills', 'receipt', 'c-orange', 'Bills')}${appI('/a/pay', 'wallet', 'c-green', 'Receipts')}${appI('/a/udhari', 'book', 'c-yellow', 'Udhari')}${appI('/a/wages', 'needle', 'c-purple', 'Karigar Wages')}${appI('/att', 'checksq', 'c-teal', 'Attendance', attCount(dkey(TD())).N || 0)}${appI('/att/pay', 'users', 'c-indigo', 'Staff Salary')}${appI('/a/reports', 'chart', 'c-blue', 'Reports')}${appI('/docs', 'file', 'c-gray', 'Documents')}</div>
   <div class="kv three"><div><b>${inrS(udhari())}</b><span>To collect</span></div><div><b>${inrS(PAYMENTS.reduce((a, p) => a + p.amt, 0))}</b><span>Received · ${MON[TD().getMonth()]}</span></div><div><b>${inrS(KARIGARS.reduce((a, k) => a + kUnpaid(k.id), 0))}</b><span>Wages due</span></div></div>
   ${group(BILLS.slice(0, 3).map(billRow), 'Latest bills')}`,
 }));
@@ -926,7 +936,7 @@ route(/^\/a\/wages$/, () => ({
 route(/^\/a\/reports$/, () => ({
   title: 'Reports', back: ['Accounting', '/a'], tab: 'home',
   note: ['Reports & export', 'Every register as PDF or Excel with the Mangla logo, date and time.'],
-  body: group([['sales', 'Sales register', 'chart'], ['gst', 'GST summary', 'receipt'], ['payments', 'Payment register', 'wallet'], ['udhari', 'Udhari list', 'book'], ['fg', 'Finished goods stock', 'box'], ['raw', 'Raw material stock', 'layers'], ['booking', 'Season booking', 'cal'], ['wages', 'Karigar wages', 'needle'], ['party', 'Party list', 'users']].map(([k, t, i]) => row({ icon: i, cls: 'c-blue', t, go: '/doc/report/' + k }))),
+  body: group([['sales', 'Sales register', 'chart'], ['gst', 'GST summary', 'receipt'], ['payments', 'Payment register', 'wallet'], ['udhari', 'Udhari list', 'book'], ['fg', 'Finished goods stock', 'box'], ['raw', 'Raw material stock', 'layers'], ['booking', 'Season booking', 'cal'], ['wages', 'Karigar wages', 'needle'], ['salary', 'Staff salary', 'users'], ['party', 'Party list', 'users']].map(([k, t, i]) => row({ icon: i, cls: 'c-blue', t, go: '/doc/report/' + k }))),
 }));
 const DOCK = {
   bills: ['Bills', 'receipt', 'c-orange', () => BILLS.map(b => ({ t: V(b.v).name, s: `${b.id} · ${b.date}`, v: inr(billCalc(b).total), go: '/doc/bill/' + encodeURIComponent(b.id) }))],
@@ -936,6 +946,7 @@ const DOCK = {
   jw: ['Job-work Challans', 'needle', 'c-purple', () => CHALLANS.filter(c => c.type === 'job').map(c => ({ t: KG(c.k).name, s: `${c.id} · ${c.date} · ${c.lot}`, v: '', go: '/doc/challan/' + c.id }))],
   lot: ['Lot Cards', 'scissors', 'c-red', () => LOTS.map(l => ({ t: `${stName(l.st)} · ${l.col}`, s: `${l.id} · ${l.cut}`, v: `${lotQty(l)} pcs`, go: '/doc/lot/' + l.id }))],
   po: ['Purchase Orders', 'file', 'c-brown', () => POS.map(p => ({ t: p.sup.split(',')[0], s: `${p.id} · ${p.date} · ${p.status}`, v: '', go: '/doc/po/' + p.id }))],
+  sl: ['Salary Slips', 'users', 'c-teal', () => SALPAY.map(x => ({ t: PP(x.p).name, s: `${x.id} · ${x.d} · ${mName(x.m)}`, v: inr(x.amt), go: '/doc/slip/' + x.id }))],
   wg: ['Wage Slips', 'wallet', 'c-indigo', () => WAGES.map(w => ({ t: KG(w.k).name, s: `${w.id} · ${w.date}`, v: inr(w.amt), go: '/doc/wages/' + w.id }))],
 };
 const docRow = (x, k) => row({ icon: DOCK[k][1], cls: DOCK[k][2], t: x.t, s: x.s, v: x.v, go: x.go });
@@ -1012,7 +1023,7 @@ route(/^\/me$/, () => ({
   title: 'Me', tab: 'me',
   note: ['Me & settings', 'Profile photo, users and their access, styles and price list, party-type rates, custom fields, firm details and sign out.'],
   body: `<div class="card mecard"><span class="avwrap" data-act="photo">${meAv('lg')}<i>${ic('camera')}</i></span><div style="flex:1;min-width:0"><b style="font-size:20px;display:block">N Mishra</b><div style="color:var(--l2);font-size:15px">CEO · Mangla Industries</div><div style="font-size:15px;margin-top:4px"><span class="blue" data-act="photo" style="cursor:pointer">${S.photo ? 'Change photo' : 'Upload photo'}</span></div></div></div>
-  ${group([row({ icon: 'users', cls: 'c-blue', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'shirt', cls: 'c-indigo', t: 'Styles & price list', v: STYLES.length, go: '/me/styles' }), row({ icon: 'tag', cls: 'c-orange', t: 'Party-type rates', go: '/me/prices' }), row({ icon: 'sliders', cls: 'c-gray', t: 'Custom fields', go: '/me/fields' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', go: '/me/company' })])}
+  ${group([row({ icon: 'users', cls: 'c-blue', t: 'Users & access', v: STAFF.filter(s => s.st !== 'Left').length, go: '/me/users' }), row({ icon: 'checksq', cls: 'c-teal', t: 'Attendance & salary', go: '/att' }), row({ icon: 'shirt', cls: 'c-indigo', t: 'Styles & price list', v: STYLES.length, go: '/me/styles' }), row({ icon: 'tag', cls: 'c-orange', t: 'Party-type rates', go: '/me/prices' }), row({ icon: 'sliders', cls: 'c-gray', t: 'Custom fields', go: '/me/fields' }), row({ icon: 'building', cls: 'c-teal', t: 'Firm details', go: '/me/company' })])}
   <div class="sec-h">Language</div><div class="langsw notr"><div class="${LANG === 'en' ? 'on' : ''}" data-act="lang" data-l="en">English</div><div class="${LANG === 'hi' ? 'on' : ''}" data-act="lang" data-l="hi">हिंदी</div></div>
   ${group([row({ icon: 'out', cls: 'c-red', t: 'Sign out', act: 'signout' })])}`,
 }));
@@ -1093,6 +1104,11 @@ route(/^\/doc\/(\w+)\/(.+)$/, (kind, rawId) => {
     meta = [['To', k.name], ['Date', w ? w.date : TODAY], ['Slip', w ? w.id : '—'], ['Mode', w ? w.mode : '—']]; head = ['Lot', 'Style', 'Pcs', 'Rate', 'Amount'];
     rows = w ? [['Pieces stitched (see lots)', '', num(w.pcs), '', inr(w.amt)]] : ls.map(l => [l.id, stName(l.st), l.back, '₹' + k.rate[STY(l.st).grp], inr(l.back * (k.rate[STY(l.st).grp] || 0))]);
     tot = ['Total', '', w ? num(w.pcs) : num(kUnpaidPcs(k.id)), '', inr(w ? w.amt : kUnpaid(k.id))];
+  } else if (kind === 'slip') {
+    const x = SALPAY.find(y => y.id === id) || SALPAY[0], p = PP(x.p); title = 'SALARY SLIP'; back = ['Salary', '/att/p/' + x.p];
+    meta = [['Slip', x.id], ['Date', x.d], ['To', p.name], ['Work', p.role || '—'], ['Month', mName(x.m)], ['Paid by', x.mode]]; head = ['Particulars', 'Amount'];
+    rows = [[x.pay === 'day' ? `Wages · ${num(x.days)} days × ${inr(x.rate)} (${x.P} present, ${x.H} half day)` : `Salary · ${num(x.days)} paid days of ${new Date(+x.m.slice(0, 4), +x.m.slice(5), 0).getDate()} (${x.P} present, ${x.H} half day, ${x.sun} Sundays) on ${inr(x.rate)}/month`, inr(x.gross)], ...(x.adv ? [['Less: advance taken', '− ' + inr(x.adv)]] : [])];
+    sum = [['Salary', inr(x.gross)], ...(x.adv ? [['Advance', '− ' + inr(x.adv)]] : [])]; grand = ['Net paid', inr(x.amt)]; words = inWords(x.amt); note = 'Received the above amount in full.';
   } else if (kind === 'rates') {
     const t = VTt(id) || VT[0]; title = 'RATE LIST 2026-27 · ' + t.name.toUpperCase(); back = ['Back', '/me/prices'];
     meta = [['List', '2026-27'], ['For', t.name + 's'], ['Valid from', '1 Jan 2027'], ['GST', '5% extra'], ['Packing', 'as per list']]; head = ['Code', 'Style', 'Sizes', 'MRP', 'Rate'];
@@ -1112,6 +1128,7 @@ route(/^\/doc\/(\w+)\/(.+)$/, (kind, rawId) => {
       booking: ['SEASON BOOKING', ['#', 'Order', 'Party', 'Month', 'Pcs'], ORDERS.filter(o => o.book).map((o, i) => [i + 1, o.id, V(o.v).name, o.book, num(orderPcs(o.items))])],
       orders: ['ORDER REGISTER', ['#', 'Order', 'Party', 'Status'], ORDERS.map((o, i) => [i + 1, o.id, V(o.v).name, o.status])],
       wages: ['KARIGAR WAGES', ['#', 'Unit', 'Unpaid pcs', 'Due'], KARIGARS.filter(k => !k.inhouse).map((k, i) => [i + 1, k.name, num(kUnpaidPcs(k.id)), inr(kUnpaid(k.id))])],
+      salary: ['STAFF SALARY · ' + mName(S.payM || mkey(TD())).toUpperCase(), ['#', 'Name', 'Paid days', 'Advance', 'Net'], PEOPLE().map((p, i) => { const x = payOf(p.id, S.payM || mkey(TD())); return [i + 1, p.name, num(x.paidDays), x.adv ? inr(x.adv) : '—', inr(x.paid ? x.paid.amt : x.net)]; })],
       party: ['PARTY LIST', ['#', 'Party', 'Type', 'Balance'], PARTIES.map((v, i) => [i + 1, v.name, VTt(v.type).name, inr(v.bal)])],
       beat: ['BEAT PLAN', ['#', 'Date', 'Party', 'Salesman'], BEAT_DAYS.flatMap(d => PARTIES.filter(v => v.next === d).map(v => [d, v.name, ST(v.sm).name])).map((x, i) => [i + 1, ...x])],
       dpr: ['DAILY SALES REPORT', ['#', 'Salesman', 'Visits', 'Orders', 'Value'], ['amit', 'vivek', 'rahul'].map((s, i) => { const b = (DPR[S.dprD || TODAY] || {})[s] || [0, 0, 0]; return [i + 1, ST(s).name, b[0], b[1], inr(b[2])]; })],
@@ -1142,6 +1159,170 @@ route(/^\/doc\/(\w+)\/(.+)$/, (kind, rawId) => {
   };
 });
 
+
+/* ================= 1.2: attendance + salary (monthly staff and daily-wage workers) ================= */
+/* Karigars are paid per piece (Karigar Wages). This is for people paid by the month or by the day.
+   ATT = { 'YYYY-MM-DD': { personId: 'P' | 'H' | 'A' } } · P present, H half day, A absent. Sundays are paid holidays for monthly staff. */
+const SALDEF = { rakesh: 32000, salim: 26000, sonu: 18000, deepak: 16000, amit: 28000, vivek: 26000, rahul: 25000, neelam: 22000, kajal: 20000 };
+const dkey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const kDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const mkey = d => dkey(d).slice(0, 7);
+const mName = mk => { const [y, m] = mk.split('-').map(Number); return `${LMON[m - 1]} ${y}`; };
+const PEOPLE = () => [
+  ...STAFF.filter(s => s.role !== 'CEO' && s.st !== 'Left').map(s => ({ id: s.id, name: s.name, role: s.role, ini: s.ini, c: s.c, pay: s.pay || 'month', rate: s.sal != null ? s.sal : (SALDEF[s.id] || 0), staff: true })),
+  ...WORKERS.filter(w => !w.left).map(w => ({ id: w.id, name: w.name, role: w.role, ini: w.name.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase(), c: '#8E8E93', pay: w.pay, rate: w.rate })),
+];
+const PP = id => PEOPLE().find(p => p.id === id) || (WORKERS.find(w => w.id === id) ? { ...WORKERS.find(w => w.id === id), ini: '?', c: '#8E8E93' } : { id, name: ST(id).name, role: ST(id).role, ini: ST(id).ini, c: ST(id).c, pay: 'month', rate: 0 });
+const attOf = (k, pid) => (ATT[k] || {})[pid] || '';
+const ATTN = { P: 'Present', H: 'Half day', A: 'Absent' };
+/* one person's month: counts, paid days and salary (till today for the running month) */
+function payOf(pid, mk) {
+  const p = PP(pid), [y, m] = mk.split('-').map(Number), days = new Date(y, m, 0).getDate(), cur = mk === mkey(TD()), upto = cur ? TD().getDate() : days;
+  let P = 0, H = 0, A = 0, sun = 0, nm = 0;
+  for (let d = 1; d <= upto; d++) { const dt = new Date(y, m - 1, d, 12), v = attOf(dkey(dt), pid); if (dt.getDay() === 0) { sun++; if (v === 'P') P++; else if (v === 'H') H++; continue; } if (v === 'P') P++; else if (v === 'H') H++; else if (v === 'A') A++; else if (!(cur && d === upto)) nm++; }
+  const paidDays = p.pay === 'day' ? P + H / 2 : P + H / 2 + sun, gross = Math.round(p.pay === 'day' ? p.rate * paidDays : p.rate / days * paidDays);
+  const adv = ADV.filter(a => a.p === pid && a.m === mk).reduce((s, a) => s + a.amt, 0), paid = SALPAY.find(s => s.p === pid && s.m === mk);
+  return { p, days, upto, cur, P, H, A, sun, nm, paidDays, gross, adv, net: Math.max(0, gross - adv), paid };
+}
+const attCount = k => { const ids = PEOPLE().map(p => p.id), a = ATT[k] || {}; return { P: ids.filter(i => a[i] === 'P').length, H: ids.filter(i => a[i] === 'H').length, A: ids.filter(i => a[i] === 'A').length, N: ids.filter(i => !a[i]).length, all: ids.length }; };
+const pAv = p => `<span class="avatar" style="background:${p.c};width:34px;height:34px;font-size:13px">${esc(p.ini)}</span>`;
+const attSel = (k, p) => { const v = attOf(k, p.id); return `<div class="attsel notr">${[['P', 'P'], ['H', '½'], ['A', 'A']].map(([c, l]) => `<button class="${v === c ? 'on ' + c : ''}" data-act="attSet" data-p="${p.id}" data-v="${c}" aria-label="${ATTN[c]}">${l}</button>`).join('')}</div>`; };
+
+route(/^\/att$/, () => {
+  if (!S.attD) S.attD = dkey(TD());
+  const k = S.attD, dt = kDate(k), c = attCount(k), sun = dt.getDay() === 0, ppl = PEOPLE();
+  const dl = k === dkey(TD()) ? 'Today' : k === dkey(TD(-1)) ? 'Yesterday' : `${dt.getDate()} ${MON[dt.getMonth()]}`;
+  return {
+    title: 'Attendance', back: ['Home', '/'], tab: 'home', right: nb('plus', 'data-act="addWorker"'),
+    note: ['Attendance', 'The supervisor marks everyone once a day: P present, ½ half day, A absent. “Mark all present” fills everyone not marked yet, then change only the few who are absent. Staff with a login and workers without a phone (helpers, packers, guard) are both here. Salary for the month is worked out from this.'],
+    body: `<div class="chips">${[[dkey(TD()), 'Today'], [dkey(TD(-1)), 'Yesterday']].map(([v, l]) => `<button class="chip ${k === v ? 'on' : ''}" data-act="set" data-k="attD" data-v="${v}">${l}</button>`).join('')}<button class="chip ${![dkey(TD()), dkey(TD(-1))].includes(k) ? 'on' : ''}" data-act="attDate">${![dkey(TD()), dkey(TD(-1))].includes(k) ? dl : 'Other date'}</button></div>
+    <div class="sec-h" style="margin-top:2px">${LDAY[dt.getDay()]}, ${dt.getDate()} ${LMON[dt.getMonth()]}${sun ? ' · Sunday holiday' : ''}</div>
+    <div class="kv four"><div><b style="color:var(--g)">${c.P}</b><span>Present</span></div><div><b style="color:var(--o)">${c.H}</b><span>Half day</span></div><div><b style="color:var(--r)">${c.A}</b><span>Absent</span></div><div><b style="color:var(--l2)">${c.N}</b><span>Not marked</span></div></div>
+    ${c.N ? `<div class="btns" style="margin-top:4px"><button class="btn s" data-act="attAll">${ic('check')}Mark all present</button></div>` : ''}
+    ${group(ppl.filter(p => p.staff).map(p => row({ lead: pAv(p), ind: 62, t: p.name, s: p.role, v: attSel(k, p) })), 'Staff')}
+    ${group(ppl.filter(p => !p.staff).map(p => row({ lead: pAv(p), ind: 62, t: p.name, s: `${p.role} · ${p.pay === 'day' ? 'daily wage' : 'monthly'}`, v: attSel(k, p) })).concat([row({ icon: 'plus', cls: 'c-gray', t: '<span class="blue">Add worker</span>', act: 'addWorker' })]), 'Workers', 'Workers don’t need the app — only their attendance and pay are kept.')}
+    <div class="btns"><button class="btn w" data-go="/att/pay">${ic('wallet')}Salary for ${LMON[dt.getMonth()]}</button></div>`,
+  };
+});
+route(/^\/att\/pay$/, () => {
+  const cm = mkey(TD()), pm = mkey(new Date(TD().getFullYear(), TD().getMonth() - 1, 15)); if (!S.payM) S.payM = cm;
+  const mk = S.payM, list = PEOPLE().map(p => payOf(p.id, mk)), tot = list.reduce((a, x) => a + x.gross, 0), adv = list.reduce((a, x) => a + x.adv, 0), due = list.filter(x => !x.paid).reduce((a, x) => a + x.net, 0);
+  return {
+    title: 'Salary', back: ['Attendance', '/att'], tab: 'home', right: exportBtn('salary'),
+    note: ['Salary', 'Worked out from attendance. Monthly staff: salary ÷ days in the month × paid days (Sundays are paid). Daily-wage workers: wage × days present (half day = ½). Advances given in the month are taken off. Tap a person to see the calendar, give an advance or mark the salary paid and send the slip.'],
+    body: `${chips('payM', [[pm, mName(pm)], [cm, mName(cm) + ' · so far']])}
+    <div class="kv three"><div><b>${inrS(tot)}</b><span>Salary</span></div><div><b>${inrS(adv)}</b><span>Advance</span></div><div><b style="color:var(--o)">${inrS(due)}</b><span>To pay</span></div></div>
+    ${group(list.map(x => row({ lead: pAv(x.p), ind: 62, t: x.p.name, s: `${num(x.paidDays)} paid days${x.A ? ` · ${x.A} absent` : ''}${x.adv ? ` · advance ${inr(x.adv)}` : ''}`, v: `${inr(x.paid ? x.paid.amt : x.net)}<br>${x.paid ? pill('g', 'Paid') : pill('o', 'Due')}`, go: '/att/p/' + x.p.id })))}`,
+  };
+});
+route(/^\/att\/p\/(\w+)$/, id => {
+  if (!S.payM) S.payM = mkey(TD());
+  const mk = S.payM, x = payOf(id, mk), p = x.p, [y, m] = mk.split('-').map(Number), first = (new Date(y, m - 1, 1).getDay() + 6) % 7, cells = [];
+  for (let i = 0; i < first; i++) cells.push('<i></i>');
+  for (let d = 1; d <= x.days; d++) { const dt = new Date(y, m - 1, d, 12), v = attOf(dkey(dt), id), fut = x.cur && d > x.upto; cells.push(`<i class="${v || (dt.getDay() === 0 ? 'S' : '')} ${fut ? 'f' : ''}" ${fut ? '' : `data-act="attDay" data-p="${id}" data-k="${dkey(dt)}"`}>${d}</i>`); }
+  const advs = ADV.filter(a => a.p === id && a.m === mk);
+  return {
+    title: p.name, back: ['Salary', '/att/pay'], tab: 'home', large: false,
+    note: ['Person · attendance & salary', 'The month at a glance (green present, orange half day, red absent, grey Sunday). Tap a day to change it. Below: how the salary is worked out, advances, and “Mark paid” which makes the salary slip PDF to send on WhatsApp.'],
+    body: `<div class="hero" style="padding-top:12px">${pAv(p).replace('34px;height:34px;font-size:13px', '56px;height:56px;font-size:20px')}<div><h2>${esc(p.name)}</h2><p>${esc(p.role)} · ${mName(mk)}</p></div></div>
+    <div class="card"><div class="acal notr">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<b>${d}</b>`).join('')}${cells.join('')}</div>
+    <div class="aleg"><span><i class="P"></i>${x.P} present</span><span><i class="H"></i>${x.H} half</span><span><i class="A"></i>${x.A} absent</span><span><i class="S"></i>${x.sun} Sun</span></div></div>
+    ${group([row({ t: p.pay === 'day' ? 'Daily wage' : 'Monthly salary', v: inr(p.rate), act: 'salRate', data: `data-p="${id}"` }), row({ t: 'Paid days', s: p.pay === 'day' ? 'Present + ½ for half days' : `Present + ½ for half days + ${x.sun} Sundays`, v: num(x.paidDays) }), row({ t: 'Salary' + (x.cur ? ' so far' : ''), s: p.pay === 'day' ? `${inr(p.rate)} × ${num(x.paidDays)}` : `${inr(p.rate)} ÷ ${x.days} × ${num(x.paidDays)}`, v: inr(x.gross) }), row({ t: 'Advance taken', v: x.adv ? '− ' + inr(x.adv) : '—' }), row({ t: '<b>To pay</b>', v: `<b style="color:var(--label)">${inr(x.net)}</b>` })], 'Salary · ' + mName(mk))}
+    ${advs.length ? group(advs.map(a => row({ icon: 'wallet', cls: 'c-orange', t: 'Advance', s: a.d, v: inr(a.amt) })), 'Advances') : ''}
+    <div class="btns">${x.paid ? `<button class="btn p" data-go="/doc/slip/${x.paid.id}">${ic('pdf')}Salary slip</button>` : `<button class="btn p" data-act="salPaid" data-p="${id}">${ic('check')}Mark paid · ${inr(x.net)}</button>`}<button class="btn w" data-act="advGive" data-p="${id}">${ic('plus')}Give advance</button>${p.staff ? '' : `<button class="btn w red" data-act="workerDel" data-p="${id}">Remove worker</button>`}</div>`,
+  };
+});
+Object.assign(ACT, {
+  attSet: a => { const k = S.attD || dkey(TD()), p = a.dataset.p, v = a.dataset.v; ATT[k] = ATT[k] || {}; if (ATT[k][p] === v) delete ATT[k][p]; else ATT[k][p] = v; refresh(); },
+  attAll: () => { const k = S.attD || dkey(TD()); ATT[k] = ATT[k] || {}; let n = 0; PEOPLE().forEach(p => { if (!ATT[k][p.id]) { ATT[k][p.id] = 'P'; n++; } }); refresh(); hud(`${n} marked present`); },
+  attDate: () => { const d = kDate(S.attD || dkey(TD())); pickDate(`${d.getDate()} ${MON[d.getMonth()]}`, v => { const t = dkDate(v); if (t > TD()) { hud('Can’t mark a future day', 'alert'); return; } S.attD = dkey(t); refresh(); }, 'Attendance for'); },
+  attDay: a => { const p = a.dataset.p, k = a.dataset.k, d = kDate(k); actionSheet(`${PP(p).name} · ${d.getDate()} ${MON[d.getMonth()]}`, [['P', 'Present'], ['H', 'Half day'], ['A', 'Absent'], ['', 'Clear']].map(([v, l]) => [l, () => { ATT[k] = ATT[k] || {}; if (v) ATT[k][p] = v; else delete ATT[k][p]; refresh(); }])); },
+  addWorker: () => { S.wkPay = 'day'; sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Add worker</b><a data-act="addWorkerOk" style="background:var(--tint);color:#fff">${ic('check')}</a></div>${group([`<div class="row"><span class="lbl">Name</span><input id="wk-n" placeholder="e.g. Ramesh"></div>`, `<div class="row"><span class="lbl">Work</span><input id="wk-r" placeholder="e.g. Helper · packing"></div>`])}<div class="sec-h">Paid</div><div class="chips">${[['day', 'Daily wage'], ['month', 'Monthly']].map(([v, l]) => `<button class="chip ${v === S.wkPay ? 'on' : ''}" onclick="S.wkPay='${v}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${l}</button>`).join('')}</div>${group([`<div class="row"><span class="lbl">Amount ₹</span><input id="wk-a" inputmode="numeric" placeholder="per day or per month"></div>`])}<div style="height:16px"></div>`); setTimeout(() => $('#wk-n') && $('#wk-n').focus(), 420); },
+  addWorkerOk: () => { const n = $('#wk-n').value.trim(); if (!n) { hud('Enter the name', 'alert'); return; } WORKERS.push({ id: 'w' + Date.now().toString(36), name: n, role: $('#wk-r').value.trim() || 'Worker', pay: S.wkPay || 'day', rate: +$('#wk-a').value.replace(/\D/g, '') || 0 }); closeOv(); refresh(); hud('Worker added'); },
+  workerDel: a => { const w = WORKERS.find(x => x.id === a.dataset.p); actionSheet(`Remove ${w.name}?`, [['Remove worker', () => { w.left = true; navR('/att/pay'); hud('Removed'); }, 'red']]); },
+  salRate: a => { const p = PP(a.dataset.p); sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>${p.pay === 'day' ? 'Daily wage' : 'Monthly salary'}</b><a data-act="salRateOk" data-p="${p.id}" style="background:var(--tint);color:#fff">${ic('check')}</a></div>${group([`<div class="row"><span class="lbl">${esc(p.name)} ₹</span><input id="sr-a" inputmode="numeric" value="${p.rate}"></div>`])}<div class="sec-f">Changes this month’s and later salary.</div><div style="height:16px"></div>`); setTimeout(() => $('#sr-a') && $('#sr-a').select(), 420); },
+  salRateOk: a => { const id = a.dataset.p, v = +$('#sr-a').value.replace(/\D/g, '') || 0, s = STAFF.find(x => x.id === id), w = WORKERS.find(x => x.id === id); if (s) s.sal = v; if (w) w.rate = v; closeOv(); refresh(); hud('Saved'); },
+  advGive: a => { const p = PP(a.dataset.p); sheet(`<div class="sheet-h"><a data-act="closeOv">${ic('x')}</a><b>Advance to ${esc(p.name)}</b><a data-act="advOk" data-p="${p.id}" style="background:var(--tint);color:#fff">${ic('check')}</a></div>${group([`<div class="row"><span class="lbl">Amount ₹</span><input id="ad-a" inputmode="numeric" placeholder="e.g. 2000"></div>`])}<div class="sec-f">Taken off from this month’s salary.</div><div style="height:16px"></div>`); setTimeout(() => $('#ad-a') && $('#ad-a').focus(), 420); },
+  advOk: a => { const v = +$('#ad-a').value.replace(/\D/g, '') || 0; if (!v) { hud('Enter the amount', 'alert'); return; } ADV.unshift({ id: nextNo(ADV, 'AD-', 3), p: a.dataset.p, m: mkey(TD()), amt: v, d: TODAY }); closeOv(); S.payM = mkey(TD()); refresh(); hud('Advance saved'); },
+  salPaid: a => { const id = a.dataset.p, mk = S.payM || mkey(TD()); actionSheet('Paid by', ['Cash', 'Bank', 'UPI'].map(m => [m, () => { const x = payOf(id, mk), sid = nextNo(SALPAY, 'SL-', 4); SALPAY.unshift({ id: sid, p: id, m: mk, amt: x.net, gross: x.gross, adv: x.adv, days: x.paidDays, P: x.P, H: x.H, A: x.A, sun: x.sun, rate: x.p.rate, pay: x.p.pay, d: TODAY, mode: m }); navR('/doc/slip/' + sid); setTimeout(() => hud('Salary paid'), 450); }])); },
+});
+
+/* ================= 1.2: store — anyone can look at the styles and ask for a sample or place an order (no account, no prices) ================= */
+const STEPS3 = (cls = '') => `<div class="steps3 ${cls}"><div><i>1</i><b>Select</b><span>Pick a style</span></div><div><i>2</i><b>Get sample</b><span>Check it in hand</span></div><div><i>3</i><b>Place order</b><span>We make &amp; send</span></div></div>`;
+const shopVis = () => STYLES.slice().sort((a, b) => (b.ph ? 1 : 0) - (a.ph ? 1 : 0));
+const scard = s => `<div class="pcard" data-go="/shop/p/${s.id}"><div class="pim">${s.ph ? `<img src="assets/p/${s.ph}.webp" alt="">` : `<span style="color:${GROUPS.find(g => g.id === s.grp).c}">${ic('shirt')}</span>`}</div><b class="notr">${esc(s.label)}</b><span>${s.id} · ${esc(s.cat)}</span></div>`;
+const MG_WA = () => (FIRMS[0].phone || '').replace(/\D/g, '');
+const shopHelp = () => group([row({ icon: 'phone', cls: 'c-green', t: 'Call Mangla', s: FIRMS[0].phone, act: 'shopCall' }), row({ icon: 'msg', cls: 'c-green', t: 'WhatsApp us', s: 'Photos, colours, bulk orders', act: 'shopWa' }), row({ icon: 'bag', cls: 'c-blue', t: 'Need something else?', s: 'Tell us what you need', go: '/shop/ask/any' })], 'Talk to us');
+route(/^\/shop$/, () => {
+  const q = (S.shopQ || '').trim().toLowerCase(), vis = shopVis(); if (!S.shopG) S.shopG = 'all';
+  const res = q ? vis.filter(s => `${s.label} ${s.id} ${s.cat} ${s.mat} ${(s.colours || []).join(' ')}`.toLowerCase().includes(q)) : null, list = vis.filter(s => S.shopG === 'all' || s.grp === S.shopG);
+  return {
+    title: 'Store', noTabs: true, cls: 'shop', back: ['Welcome', '/login'],
+    note: ['Store (no sign-in)', `What shops, dealers and companies see: all ${vis.length} styles from the price list with photos, but no prices. Three easy steps: select, get a sample, place order. Every request comes into Sales → Leads (source: App) with an alert for Mishra ji.`],
+    body: `${STEPS3()}${search('shopQ', 'Search: rain suit, ladies coat, kids…')}
+    ${res ? `<div class="sec-h">${res.length} found</div><div class="mgrid">${res.map(scard).join('')}</div>` : `
+    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto">${[['all', 'All']].concat(GROUPS.map(g => [g.id, g.name])).map(([k, l]) => `<button class="chip ${S.shopG === k ? 'on' : ''}" data-act="set" data-k="shopG" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="mgrid">${list.map(scard).join('')}</div>`}
+    ${shopHelp()}<div class="sec-f" style="text-align:center;padding:6px 30px 40px">${esc(FIRMS[0].addr)}</div>`,
+  };
+});
+route(/^\/shop\/p\/([\w-]+)$/, id => {
+  const s = STY(id);
+  return {
+    title: s.label, back: ['Store', '/shop'], noTabs: true, large: false,
+    note: ['Store · style', 'Big photo, model, fabric, sizes, colours and packing. Two big buttons: Get sample (one piece to check) and Place order. WhatsApp opens a chat with Mangla. No prices — Mangla calls back with the rate for the buyer type.'],
+    body: `<div class="bigph">${s.ph ? `<img src="assets/p/${s.ph}.webp" alt="">` : `<span style="--c:${GROUPS.find(g => g.id === s.grp).c}">${ic('shirt')}</span>`}</div>
+    <div class="edh"><h2 class="notr">${esc(s.label)}</h2><div>${s.id} · ${esc(s.cat)}</div></div>
+    ${group([row({ t: 'Fabric', v: esc(s.mat) }), row({ t: 'Sizes', v: s.sizes.join(' / ') }), row({ t: 'Colours', v: (s.colours || []).length ? s.colours.join(', ') : 'On request' }), row({ t: 'Packing', v: `${s.pouch} · ${s.box} pcs/box` }), row({ t: 'Minimum order', v: `1 box (${s.box} pcs)` }), row({ t: 'Sample', v: '1 piece · 3–5 days' })])}
+    <div style="height:110px"></div>`,
+    float: `<div class="shopbar s3"><button class="btn w" data-act="shopWa" data-s="${s.id}" aria-label="WhatsApp">${ic('msg')}</button><button class="btn w" data-go="/shop/ask/${s.id}?k=sample">Get sample</button><button class="btn p" data-go="/shop/ask/${s.id}?k=order">Place order</button></div>`,
+  };
+});
+route(/^\/shop\/ask\/([\w-]+)$/, id => {
+  const s = id === 'any' ? null : STY(id), k = Q.get('k') || 'ask'; if (FRESH) S.shopKind = S.shopKind || 'retail';
+  const T = { sample: ['Get a sample', 'Send sample request', 'Colour and size you want, where to send…'], order: ['Place order', 'Send order', 'Colours, sizes, boxes, need by…'], ask: ['Send enquiry', 'Send enquiry', 'What do you need? Style, quantity, colour…'] }[k] || [];
+  return {
+    title: T[0], back: ['Back', s ? '/shop/p/' + id : '/shop'], noTabs: true, large: false,
+    note: ['Store · ' + T[0].toLowerCase(), 'Short form, no account. Sending makes a New lead in Sales → Leads (source: App, marked Sample or Order) and an alert for Mishra ji. Until the server is connected, the phone also sends it to Mangla on WhatsApp.'],
+    body: `${s ? `<div class="card" style="display:flex;gap:12px;align-items:center">${thumb(s.id)}<div><b class="notr">${esc(s.label)}</b><div style="color:var(--l2);font-size:14px">${s.id} · ${esc(s.cat)}</div></div></div>` : ''}
+    <div class="sec-h">I am a</div>${seg('shopKind', [['retail', 'Shop'], ['dist', 'Dealer'], ['inst', 'Company']])}
+    ${group([`<div class="row"><span class="lbl">Firm</span><input id="sa-co" placeholder="Shop / company name"></div>`, `<div class="row"><span class="lbl">Your name</span><input id="sa-who"></div>`, `<div class="row"><span class="lbl">Mobile</span><input id="sa-ph" inputmode="tel" placeholder="10-digit mobile"></div>`, `<div class="row"><span class="lbl">City</span><input id="sa-city"></div>`])}
+    ${group([k === 'sample' ? '' : `<div class="row"><span class="lbl">Quantity</span><input id="sa-qty" inputmode="numeric" placeholder="e.g. 5 boxes"></div>`, `<div class="row col"><textarea id="sa-msg" placeholder="${T[2]}"></textarea></div>`].filter(Boolean), k === 'sample' ? 'Your sample' : 'What you need')}
+    <div class="btns"><button class="btn p" data-act="shopSend" data-s="${s ? s.id : ''}" data-k="${k}">${T[1]}</button></div><div class="sec-f" style="text-align:center">${k === 'sample' ? 'Mangla will call to confirm the address. The sample reaches you in 3–5 days.' : 'Mangla will call you within one working day.'}</div><div style="height:30px"></div>`,
+  };
+});
+route(/^\/shop\/sent$/, () => {
+  const l = LEADS.find(x => x.id === Q.get('l')) || LEADS[0], k = l.kind;
+  return {
+    title: 'Sent', noTabs: true, noNav: true,
+    note: ['Store · sent', 'The buyer sees this. In Mishra ji’s app it is already a New lead under Sales → Leads, with an alert.'],
+    body: `<div class="sent"><span>${ic('check')}</span><h2>${k === 'sample' ? 'Sample request sent' : k === 'order' ? 'Order sent' : 'Enquiry sent'}</h2><p>Thank you${l.who2 && l.who2 !== '—' ? ', ' + esc(l.who2) : ''}. Mangla will call you on ${esc(l.phone)} within one working day${k === 'sample' ? ' to confirm where to send the sample' : k === 'order' ? ' with the rate and dispatch date' : ''}.</p>
+    <div class="btns" style="width:100%"><button class="btn p" data-go="/shop">See more styles</button>${window.NATIVE ? '' : `<button class="btn w" data-go="/s/lead/${l.id}">Mockup: see it in Mishra ji’s app</button>`}</div></div>`,
+  };
+});
+Object.assign(ACT, {
+  shopCall: () => openUrl('tel:+' + MG_WA()),
+  shopWa: a => { const s = a && a.dataset && a.dataset.s ? STY(a.dataset.s) : null; openUrl(`https://wa.me/${MG_WA()}?text=${encodeURIComponent(s ? `Hello Mangla, I want to know about ${s.label} (${s.id}).` : 'Hello Mangla, I want to know about your rainwear.')}`); },
+  shopSend: a => {
+    const v = id => (($('#' + id) || {}).value || '').trim(), ph = v('sa-ph').replace(/\D/g, ''), who = v('sa-who'), co = v('sa-co'), city = v('sa-city'), k = a.dataset.k, s = a.dataset.s ? STY(a.dataset.s) : null;
+    if (!who && !co) { hud('Enter your name', 'alert'); return; }
+    if (ph.length < 10) { hud('Enter a 10-digit mobile', 'alert'); return; }
+    const lab = k === 'sample' ? 'Sample request' : k === 'order' ? 'Order' : 'Enquiry', qty = v('sa-qty'), msg = v('sa-msg');
+    const need = `${lab}${s ? ': ' + s.label + ' (' + s.id + ')' : ''}${qty ? ' · ' + qty : ''}${msg ? ' · ' + msg : ''}`, id = nextNo(LEADS, 'L-', 3);
+    const sm = (PARTIES.find(p => p.area && city && p.area.toLowerCase().includes(city.toLowerCase())) || {}).sm || 'amit';
+    NAMES_RE = null;
+    LEADS.unshift({ id, name: co || who, who2: who || '—', city: city || '—', state: '', phone: '+91 ' + ph.slice(-10), src: 'App', type: S.shopKind || 'retail', need, val: k === 'order' && s ? s.wsp * s.box * (parseInt(qty) || 1) : 0, stage: 'new', sm, next: TODAY, kind: k, log: [[TODAY, `${lab} from the app`]] });
+    ALERTS.unshift({ c: 'b', icon: k === 'order' ? 'bag' : 'spark', t: k === 'sample' ? 'Sample request from app' : k === 'order' ? 'New order from app' : 'New enquiry from app', s: `${co || who}${city ? ', ' + city : ''}${s ? ' · ' + s.label : ''}`, time: nowTime(), go: '/s/lead/' + id, day: 'Today' });
+    if (window.INQ_SYNC) window.INQ_SYNC(LEADS[0]);
+    else if (window.NATIVE) openUrl(`https://wa.me/${MG_WA()}?text=${encodeURIComponent(`*${lab} from the Mangla app*\n${s ? `${s.label} (${s.id})\n` : ''}${qty ? 'Quantity: ' + qty + '\n' : ''}${msg ? msg + '\n' : ''}— ${who}${co ? ', ' + co : ''}${city ? ', ' + city : ''}\nMobile ${ph}`)}`);   /* until the server: the request also reaches Mangla on WhatsApp */
+    window.ehnSave && window.ehnSave();
+    navR('/shop/sent?l=' + id);
+  },
+  signin: () => nav('/signin'),
+});
+/* sample: last month's salary already paid on the 1st (only when nothing is saved yet) */
+if (!SALPAY.length) { const pm = mkey(new Date(TD().getFullYear(), TD().getMonth() - 1, 15)); PEOPLE().forEach((p, i) => { const x = payOf(p.id, pm); SALPAY.push({ id: 'SL-' + String(29 + i).padStart(4, '0'), p: p.id, m: pm, amt: x.net, gross: x.gross, adv: x.adv, days: x.paidDays, P: x.P, H: x.H, A: x.A, sun: x.sun, rate: p.rate, pay: p.pay, d: `1 ${MON[TD().getMonth()]}`, mode: p.pay === 'day' ? 'Cash' : 'Bank' }); }); SALPAY.reverse(); }
+
 /* ================= chrome: tab bar, index, notes ================= */
 function updateBadges() {
   const a = $('#tb-alerts'), t = $('#tb-tasks');
@@ -1151,7 +1332,9 @@ function updateBadges() {
 $('#tabbar').innerHTML = [['home', 'home', 'Home', '/'], ['tasks', 'tasks', 'Tasks', '/tasks'], ['alerts', 'bell', 'Alerts', '/alerts'], ['me', 'user', 'Me', '/me']].map(([k, i, l, g]) => `<div class="tab" data-tab="${k}" data-go="${g}">${ic(i)}${l}${k === 'alerts' ? '<span class="tbadge" id="tb-alerts"></span>' : k === 'tasks' ? '<span class="tbadge" id="tb-tasks"></span>' : ''}</div>`).join('');
 updateBadges();
 const INDEX = [
-  ['Start', [['Sign in', '/login'], ['Home', '/'], ['Low stock', '/low']]],
+  ['Start', [['Welcome', '/login'], ['Sign in', '/signin'], ['Home', '/'], ['Low stock', '/low']]],
+  ['Store (no sign-in)', [['Store', '/shop'], ['Style', '/shop/p/MGF-101'], ['Get sample', '/shop/ask/MGF-101?k=sample'], ['Place order', '/shop/ask/MGF-101?k=order']]],
+  ['Attendance & salary', [['Attendance', '/att'], ['Salary', '/att/pay'], ['Person', '/att/p/amit'], ['Salary slip', '/doc/slip/SL-0041']]],
   ['Production', [['Production', '/p'], ['Raw material', '/p/raw'], ['Raw material item', '/p/raw/zip'], ['Purchase orders', '/p/po'], ['PO approval', '/p/po/PO-0144'], ['New PO', '/p/po/new?item=dty'], ['Production plan', '/p/plan'], ['New plan', '/p/plan/new'], ['Cutting (new lot)', '/p/cut/new'], ['Lots', '/p/lots'], ['Lot tracker', '/p/lot/LOT-2417'], ['Karigar job work', '/p/karigar'], ['Karigar profile', '/p/karigar/k1'], ['Daily packing', '/p/daily'], ['Finished goods', '/p/fg'], ['Style stock', '/p/fg/MGF-141'], ['Costing Lab (PIN)', '/p/cost']]],
   ['Sales', [['Sales', '/s'], ['Leads (LMS)', '/s/leads'], ['Lead detail', '/s/lead/L-118'], ['New lead', '/s/lead/new'], ['Distributors', '/s/parties/dist'], ['Party profile', '/s/party/v1'], ['Visit check-in', '/s/visit/v5'], ['Take order', '/s/order/v4'], ['Orders', '/s/orders'], ['Order detail', '/s/orders/SO-2206'], ['Season booking', '/s/booking'], ['Catalogue', '/s/cat'], ['Style card', '/s/cat/MGF-114'], ['Salesman map', '/s/track'], ['Beat plan', '/s/beat'], ['Daily sales report', '/s/dpr'], ['Challans', '/s/challan'], ['New dispatch challan', '/s/challan/new?order=SO-2204']]],
   ['Accounting', [['Accounting', '/a'], ['Bills', '/a/bills'], ['New bill', '/a/bills/new?order=SO-2206'], ['Bill PDF', '/doc/bill/MI%2F26-27%2F0386'], ['Receipts', '/a/pay'], ['Receive payment', '/a/pay/new?party=v2'], ['Udhari', '/a/udhari'], ['Karigar wages', '/a/wages'], ['Reports', '/a/reports'], ['Documents', '/docs']]],

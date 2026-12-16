@@ -5,7 +5,7 @@
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const R1 = rng(1612);
-const TODAY = '16 Dec';
+const TODAY = (() => { const t = new Date(); return `${t.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getMonth()]}`; })();   /* real date (sample rows keep their own dates) */
 
 /* style groups as on the price list */
 const GROUPS = [
@@ -280,3 +280,12 @@ let LEADS = [
   { id: 'L-112', name: 'Chandigarh Bike Gear', who2: 'Simran Kaur', city: 'Chandigarh', state: 'Punjab', phone: '+91 98140 66219', src: 'Instagram', type: 'retail', need: 'Rider suits, black only', val: 60000, stage: 'won', sm: 'vivek', next: '', log: [['2 Dec', 'Instagram DM'], ['5 Dec', 'First order placed']] },
   { id: 'L-111', name: 'Agra Cloth Mart', who2: 'Vinay Jain', city: 'Agra', state: 'UP', phone: '+91 98370 22841', src: 'IndiaMART', type: 'whole', need: 'Wanted cheaper PVC only', val: 150000, stage: 'lost', sm: 'rahul', next: '', lost: 'Rate too high', log: [['1 Dec', 'Enquiry'], ['4 Dec', 'Lost — rate too high']] },
 ];
+
+/* salesman live location — each phone adds a point while "Share live location" is on, and one at every visit check-in.
+   Sample day below (minutes ago from now) so the map is not empty; real points replace it. */
+const LOCS = (() => { const m = n => Date.now() - n * 6e4, P = (la, lo, ago, v) => ({ la, lo, t: m(ago), v });
+  return {
+    amit: { live: true, pts: [P(28.6925, 76.9350, 230, 'v9'), P(28.6750, 77.0400, 190), P(28.6519, 77.1909, 125, 'v4'), P(28.6580, 77.2100, 40, 'v1'), P(28.6562, 77.2300, 2)] },
+    vivek: { live: false, pts: [P(30.3782, 76.7767, 200, 'v11'), P(30.6500, 76.4200, 140), P(30.9010, 75.8573, 70, 'v5')] },
+    rahul: { live: true, pts: [P(30.3165, 78.0322, 95, 'v6'), P(30.3255, 78.0436, 6)] },
+  }; })();

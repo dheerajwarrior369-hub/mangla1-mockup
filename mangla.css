@@ -81,3 +81,18 @@ body{background:#E6EBF2}
 .langsw div.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 html[lang=hi] body{font-family:-apple-system,"Kohinoor Devanagari","Noto Sans Devanagari",system-ui,sans-serif}
 .tbar{display:block;height:6px;border-radius:3px;background:var(--fill);margin:5px 0 4px;overflow:hidden}.tbar i{display:block;height:100%;border-radius:3px}
+
+/* live map (Leaflet) */
+.lmapw{position:relative;margin:6px 16px 10px;height:340px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 .5px var(--sep);background:#E8EEF3}
+#lmap{position:absolute;inset:0}
+.lmapw .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.7)}
+.lmback{position:absolute;right:10px;top:10px;z-index:500;border:0;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:7px 12px;font-size:13px;font-weight:600;color:var(--tint);display:flex;gap:5px;align-items:center}
+.lmback svg{width:16px;height:16px}
+.lpin{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);color:#fff;font:600 12px -apple-system,system-ui,sans-serif;position:relative}
+.lpin.live::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:3px solid #34C759;animation:lpulse 1.8s ease-out infinite}
+@keyframes lpulse{0%{transform:scale(.85);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.lfac{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--brand);color:#FFC20E;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.lfac svg{width:16px;height:16px}
+.avatar.livering{box-shadow:0 0 0 2px #fff,0 0 0 4px #34C759}
+.leaflet-popup-content{font:13px/1.4 -apple-system,system-ui,sans-serif}
+.paper .brand img.mg{width:auto;height:40px;max-width:96px}

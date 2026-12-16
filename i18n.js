@@ -4,6 +4,21 @@
 'use strict';
 let LANG = localStorage.getItem('mangla1.lang') || 'en';
 const HI = {
+  /* 1.1 — EHN refinements + live map */
+  'Live Map': 'लाइव मैप', 'live': 'लाइव', 'visit': 'विज़िट', 'Live': 'लाइव', 'Last seen': 'आखिरी बार', 'min ago': 'मिनट पहले', 'just now': 'अभी', 'visits': 'विज़िट', 'km today': 'km आज',
+  'Share live location': 'लाइव लोकेशन शेयर करें', 'Sharing my live location': 'मेरी लाइव लोकेशन शेयर हो रही है', 'This phone': 'यह फ़ोन', 'Start': 'शुरू', 'Stop': 'बंद',
+  'For salesmen: turn on in the morning, your dot moves on the map': 'सेल्समैन: सुबह चालू करें, मैप पर आपका पॉइंट चलेगा', 'Waiting for GPS…': 'GPS का इंतज़ार…', 'Visit at': 'विज़िट',
+  'Sharing live location': 'लाइव लोकेशन शेयर हो रही है', 'Stopped sharing': 'शेयर बंद', 'Directions': 'रास्ता',
+  'Monday': 'सोमवार', 'Tuesday': 'मंगलवार', 'Wednesday': 'बुधवार', 'Thursday': 'गुरुवार', 'Friday': 'शुक्रवार', 'Saturday': 'शनिवार', 'Sunday': 'रविवार',
+  'January': 'जनवरी', 'February': 'फ़रवरी', 'July': 'जुलाई', 'August': 'अगस्त', 'September': 'सितंबर', 'October': 'अक्टूबर', 'November': 'नवंबर',
+  'Good morning, Mishra ji': 'नमस्ते, मिश्रा जी', 'Good afternoon, Mishra ji': 'नमस्ते, मिश्रा जी', 'Good evening, Mishra ji': 'नमस्ते, मिश्रा जी',
+  'Edit task': 'काम बदलें', 'Save changes': 'बदलाव सेव करें', 'Other date': 'दूसरी तारीख', 'Send on WhatsApp': 'WhatsApp पर भेजें', 'Delete': 'डिलीट', 'Edit': 'बदलें',
+  'Delete this task?': 'यह काम डिलीट करें?', 'Press and hold a task to edit, send on WhatsApp or delete. Swipe left to delete.': 'काम को दबाकर रखें: बदलें, WhatsApp पर भेजें या डिलीट करें। बाएँ खिसकाकर डिलीट।',
+  'New party': 'नई पार्टी', 'Name, type, area and mobile — then take the order': 'नाम, टाइप, एरिया और मोबाइल — फिर ऑर्डर लें', 'Party added': 'पार्टी जुड़ गई',
+  'Stock history': 'स्टॉक हिसाब', 'Correct stock': 'स्टॉक ठीक करें', 'Actual stock': 'असली स्टॉक', 'Reason': 'वजह', 'Stock corrected': 'स्टॉक ठीक हुआ',
+  'Revise PO': 'PO बदलें', 'Delete PO': 'PO डिलीट', 'Mark sent': 'भेजा', 'Mark received': 'माल आ गया', 'Marked sent': 'भेज दिया',
+  'Mark paid': 'पेमेंट आ गई', 'Mark due': 'बाकी करें', 'Delete bill': 'बिल डिलीट', 'Change amount': 'रकम बदलें', 'Delete receipt': 'रसीद डिलीट', 'Delete challan': 'चालान डिलीट',
+  'Plan cutting': 'कटिंग प्लान करें', 'Mark posted': 'पोस्ट हो गया',
   /* tabs, home */
   'Home': 'होम', 'Tasks': 'काम', 'Alerts': 'अलर्ट', 'Me': 'मैं', 'Quick': 'जल्दी से',
   'Good morning, Mishra ji': 'नमस्ते, मिश्रा जी', 'Wednesday, 16 December': 'बुधवार, 16 दिसंबर',

@@ -7,6 +7,19 @@ const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
 const num = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], LMON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const TD = (n = 0) => { const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + n); return t; };   /* today + n days, at noon */
+const today = (n = 0) => { const t = TD(n); return `${t.getDate()} ${MON[t.getMonth()]}`; };   /* '16 Dec' — the app's date format */
+const YR = () => new Date().getFullYear();
+const nowTime = () => { const t = new Date(), h = t.getHours(); return `${h % 12 || 12}:${String(t.getMinutes()).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+const dkDate = k => { const [n, m] = String(k).split(' '), t = TD(), d = new Date(t.getFullYear(), MON.indexOf(m), +n, 12); if (d - t > 180 * 864e5) d.setFullYear(d.getFullYear() - 1); else if (t - d > 185 * 864e5) d.setFullYear(d.getFullYear() + 1); return d; };
+const yrOf = k => dkDate(k).getFullYear();
+const fmtDate = d => d ? `${d} ${yrOf(d)}` : '—';
+const dayName = d => DAYS[dkDate(d).getDay()];
+const isDate = k => / [A-Z][a-z]{2}$/.test(String(k || ''));
+const nextNo = (list, prefix, w = 4) => { const n = list.map(x => String(x.id || '')).filter(id => id.startsWith(prefix) && /^\d+$/.test(id.slice(prefix.length))).map(id => +id.slice(prefix.length)); return prefix + String((n.length ? Math.max(...n) : 0) + 1).padStart(w, '0'); };
+const hist = (r, q, t, d = today()) => { (r.h = r.h || []).unshift({ d, q, t }); if (r.h.length > 40) r.h.length = 40; };   /* stock movement shown on the item */
 const IC = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   tasks: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17"/>',
@@ -62,6 +75,7 @@ const IC = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   spark: '<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/>',
   faceid: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01M12 9v3"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
   del: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
@@ -75,8 +89,35 @@ const pill = (cls, t) => `<span class="pill ${cls}">${t}</span>`;
 function row(o) {
   const at = o.go ? `data-go="${o.go}"` : o.act ? `data-act="${o.act}" ${o.data || ''}` : '';
   const lead = o.icon ? `<span class="ico sm ${o.cls || ''}" ${o.c ? `style="background:${o.c}"` : ''}>${ic(o.icon)}</span>` : (o.lead || '');
-  return `<div class="row ${o.icon ? 'ind' : ''} ${o.rc || ''}" ${o.ind ? `style="--ind:${o.ind}px"` : ''} ${at}>${lead}<div class="t">${o.t}${o.s ? `<small>${o.s}</small>` : ''}</div>${o.v !== undefined ? `<div class="v ${o.vk ? 'k' : ''}">${o.v}</div>` : ''}${o.go && o.chev !== false ? ic('chevR', 'chev') : ''}</div>`;
+  const hold = o.hold ? `data-hold="${o.hold}" data-hid="${esc(o.hid || '')}"` : '';
+  const r = `<div class="row ${o.icon ? 'ind' : ''} ${o.rc || ''}" ${o.ind ? `style="--ind:${o.ind}px"` : ''} ${at} ${hold}>${lead}<div class="t">${o.t}${o.s ? `<small>${o.s}</small>` : ''}</div>${o.v !== undefined ? `<div class="v ${o.vk ? 'k' : ''}">${o.v}</div>` : ''}${o.go && o.chev !== false ? ic('chevR', 'chev') : ''}</div>`;
+  /* o.sw: swipe the row left to show Delete (o.sw = the delete action, o.swid = its id) */
+  return o.sw ? `<div class="swr" ${o.ind ? `style="--ind:${o.ind}px"` : ''}>${r}<button class="swdel" data-act="${o.sw}" data-id="${esc(o.swid || '')}">${ic('trash')}Delete</button></div>` : r;
 }
+/* swipe a row left → Delete; press and hold a row → its menu */
+let NOCLICK = 0, SW = null, HOLD = null;
+const swClose = (except) => $$('.swr.open').forEach(w => { if (w !== except) { w.classList.remove('open'); w.firstElementChild.style.transform = ''; } });
+document.addEventListener('click', e => { if (Date.now() < NOCLICK) { e.preventDefault(); e.stopPropagation(); return; }
+  const w = e.target.closest('.swr.open'); if (w && !e.target.closest('.swdel')) { e.preventDefault(); e.stopPropagation(); swClose(); return; }
+  if (!e.target.closest('.swr')) swClose(); }, true);
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-hold]');
+  if (h && h.closest('#phone')) { const x = e.clientX, y = e.clientY; HOLD = { h, x, y, t: setTimeout(() => { HOLD = null; NOCLICK = Date.now() + 700; swClose(); try { navigator.vibrate && navigator.vibrate(12); } catch (_) { } const f = ACT[h.dataset.hold]; f && f(h); }, 520) }; }
+  const r = e.target.closest('.swr > .row'); if (r) SW = { r, w: r.parentNode, x: e.clientX, y: e.clientY, dx: 0, on: false, open: r.parentNode.classList.contains('open') };
+});
+document.addEventListener('pointermove', e => {
+  if (HOLD && (Math.abs(e.clientX - HOLD.x) > 8 || Math.abs(e.clientY - HOLD.y) > 8)) { clearTimeout(HOLD.t); HOLD = null; }
+  if (!SW) return; const dx = e.clientX - SW.x, dy = e.clientY - SW.y;
+  if (!SW.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { SW.on = true; swClose(SW.w); SW.r.style.transition = 'none'; } else if (Math.abs(dy) > 10) { SW = null; return; } else return; }
+  SW.dx = Math.max(-96, Math.min(0, dx + (SW.open ? -88 : 0))); SW.r.style.transform = `translateX(${SW.dx}px)`;
+});
+const swEnd = () => { if (HOLD) { clearTimeout(HOLD.t); HOLD = null; } if (!SW) return; const s = SW; SW = null; if (!s.on) return;
+  NOCLICK = Date.now() + 350; s.r.style.transition = ''; const open = s.dx < -40; s.w.classList.toggle('open', open); s.r.style.transform = open ? 'translateX(-88px)' : ''; };
+document.addEventListener('pointerup', swEnd); document.addEventListener('pointercancel', swEnd);
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
+const delSheet = (title, fn, btn = 'Delete') => actionSheet(title, [[btn, fn, 'red', 'trash']]);
+const waPhone = s => { const d = String((s && s.login) || '').replace(/\D/g, ''); return d.length === 10 ? '91' + d : d.length === 12 && d.startsWith('91') ? d : ''; };
+const openUrl = u => { if (window.NATIVE && window.Capacitor) location.href = u; else window.open(u, '_blank'); };   /* the phone opens WhatsApp, maps… */
 const group = (rows, h, f) => `${h ? `<div class="sec-h">${h}</div>` : ''}<div class="group">${rows.join('')}</div>${f ? `<div class="sec-f">${f}</div>` : ''}`;
 const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${S[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const chips = (k, opts, cls = '') => `<div class="chips ${cls}">${opts.map(([v, l]) => `<button class="chip ${S[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
